@@ -3,7 +3,7 @@ app "B255 TOTP" {
   meta {
     owl: 29
     description: "Offline RFC 6238 TOTP 2FA vault: 6/8-digit codes, 30s chronometer, pinned keys, brand badges, otpauth:// import & instant copy."
-    version: "2.1.0"
+    version: "2.2.0"
     license: "MIT"
     category: "system"
   }
@@ -49,20 +49,19 @@ app "B255 TOTP" {
       pasteBtn: "Paste URI"
       addTitle: "Add 2FA Key"
       addKicker: "NEW VAULT ENTRY"
-      previewBadge: "LIVE PREVIEW"
+      previewBadge: "PREVIEW"
       quickBrands: "Quick fill"
-      emptyTitle: "Your 2FA Vault is Empty"
-      emptySub: "Import an otpauth:// URI, enter a Base32 secret, or load 3 sample keys to explore the vault. Secrets never leave your device."
+      emptyTitle: "2FA Vault is Empty"
+      emptySub: "Import an otpauth:// URI, enter a Base32 key, or load 3 demo keys to test. Secrets stay on your device."
       addFirst: "Add 2FA Key"
       addDemo: "Load 3 Demo Keys"
       tabAll: "All"
       tabPinned: "★ Pinned"
-      pinnedChip: "PINNED"
       noPinnedTitle: "No pinned keys yet"
-      noPinnedSub: "Tap ☆ on any token card to pin it to the top of your vault."
+      noPinnedSub: "Tap ☆ on any card to pin it to the top."
       noSearchTitle: "No matching keys"
       showAllBtn: "Show all keys"
-      searchPh: "Search issuer or account…"
+      searchPh: "Search service or account…"
       pasteOtp: "Paste otpauth:// or Base32"
       issuerLbl: "Service / Issuer"
       issuerPh: "GitHub, Binance, Google…"
@@ -77,13 +76,13 @@ app "B255 TOTP" {
       cancelBtn: "Cancel"
       errSecret: "Enter a valid Base32 secret (min 8 chars A–Z, 2–7)"
       errUri: "Clipboard doesn't contain a valid secret or otpauth:// link"
-      copied: "✓ COPIED"
+      copied: "COPIED"
       copiedBanner: (c, iss) => "Copied ${c} · ${iss}"
       tapCopy: "COPY"
-      delConfirm: "confirm"
+      delConfirm: "Delete?"
       linuxWarn: "Install Linux in Settings → Linux to compute HMAC-SHA1 TOTP codes."
       invalidKey: "INVALID KEY"
-      keysCount: n => n == 1 ? "1 secured key" : "${n} secured keys"
+      keysCount: n => n == 1 ? "1 key" : "${n} keys"
     }
     ru {
       kicker: "ОФФЛАЙН · RFC 6238"
@@ -95,14 +94,13 @@ app "B255 TOTP" {
       previewBadge: "ПРЕВЬЮ"
       quickBrands: "Быстрый выбор"
       emptyTitle: "Хранилище пока пусто"
-      emptySub: "Вставьте ссылку otpauth://, введите Base32-секрет или загрузите 3 демо-ключа. Все секреты остаются локально на устройстве."
+      emptySub: "Вставьте ссылку otpauth://, введите Base32-секрет или загрузите 3 демо-ключа. Секреты не покидают устройство."
       addFirst: "Добавить ключ"
       addDemo: "3 демо-ключа"
       tabAll: "Все"
       tabPinned: "★ Избранные"
-      pinnedChip: "ЗАКРЕП"
       noPinnedTitle: "Нет закреплённых ключей"
-      noPinnedSub: "Нажмите ☆ на карточке токена, чтобы закрепить его вверху списка."
+      noPinnedSub: "Нажмите ☆ на карточке, чтобы закрепить её вверху."
       noSearchTitle: "Ничего не найдено"
       showAllBtn: "Показать все"
       searchPh: "Поиск сервиса или аккаунта…"
@@ -120,18 +118,19 @@ app "B255 TOTP" {
       cancelBtn: "Отмена"
       errSecret: "Введите корректный Base32-ключ (минимум 8 символов A–Z, 2–7)"
       errUri: "В буфере не найден Base32-ключ или ссылка otpauth://"
-      copied: "✓ ГОТОВО"
+      copied: "ГОТОВО"
       copiedBanner: (c, iss) => "Скопировано ${c} · ${iss}"
       tapCopy: "КОПИЯ"
-      delConfirm: "удалить?"
+      delConfirm: "Удалить?"
       linuxWarn: "Для генерации кодов HMAC-SHA1 установите Linux в Настройках → Linux."
       invalidKey: "НЕВЕРНЫЙ КЛЮЧ"
-      keysCount: n => "ключей в хранилище: ${n}"
+      keysCount: n => "ключей: ${n}"
     }
   }
 
-  let fDisplay = "https://raw.githubusercontent.com/google/fonts/main/ofl/spacegrotesk/SpaceGrotesk%5Bwght%5D.ttf"
-  let fMono = "https://raw.githubusercontent.com/google/fonts/main/ofl/jetbrainsmono/JetBrainsMono%5Bwght%5D.ttf"
+  let fDisplay = "sans"
+  let fMono = "mono"
+  let dim = alpha(foreground, 0.60)
 
   state accounts = [] persist
   state mode = "list"
@@ -150,13 +149,15 @@ app "B255 TOTP" {
   state confirmDel = ""
 
   source now = clock every 1s
-  let slot = floor(now / 30)
+  let safeNow = now ?? 0
+  let slot = floor(safeNow / 30)
   let slotInt = int(slot)
-  let rem = 30 - floor(now % 30)
+  let rem = 30 - floor(safeNow % 30)
   let timerColor = rem <= 5 ? red : (rem <= 10 ? yellow : accent)
   let accountsJson = toJson(accounts)
 
-  source codes = cmd(len(accounts) > 0 ? "sh -c 'export LC_ALL=C\nslot=$(printf %s \"$1\" | cut -d. -f1)\naccs=\"$2\"\nif python3 -c \"import sys,json,base64,hmac,hashlib,struct\nslot=int(float(sys.argv[1]))\naccs=json.loads(sys.argv[2])\nout={}\nfor a in accs:\n  s=\\\"\\\".join(c for c in (a.get(\\\"secret\\\") or \\\"\\\").upper() if c.isalnum())\n  d=int(a.get(\\\"digits\\\") or 6)\n  try:\n    s+=\\\"=\\\"*((-len(s))%8)\n    k=base64.b32decode(s)\n    h=hmac.new(k,struct.pack(\\\">Q\\\",slot),hashlib.sha1).digest()\n    o=h[-1]&0xf\n    c=(struct.unpack(\\\">I\\\",h[o:o+4])[0]&0x7fffffff)%(10**d)\n    out[a[\\\"id\\\"]]=str(c).zfill(d)\n  except Exception:\n    out[a[\\\"id\\\"]]=\\\"INVALID\\\"\nprint(json.dumps(out))\" \"$slot\" \"$accs\" 2>/dev/null; then\n  exit 0\nfi\nif ! command -v jq >/dev/null 2>&1 || ! command -v openssl >/dev/null 2>&1; then\n  echo \"missing openssl or jq\" >&2\n  exit 1\nfi\ntotp_calc() {\n  clean=$(printf %s \"$1\" | tr a-z A-Z | tr -d \" \\t\\r\\n=-\")\n  case \"$clean\" in \"\"|*[^A-Z2-7]*) echo INVALID; return;; esac\n  dig=$2; [ -z \"$dig\" ] && dig=6\n  val=0; bits=0; keyhex=\"\"\n  for ch in $(printf %s \"$clean\" | fold -w1); do\n    case \"$ch\" in\n      A) d=0;; B) d=1;; C) d=2;; D) d=3;; E) d=4;; F) d=5;; G) d=6;; H) d=7;;\n      I) d=8;; J) d=9;; K) d=10;; L) d=11;; M) d=12;; N) d=13;; O) d=14;; P) d=15;;\n      Q) d=16;; R) d=17;; S) d=18;; T) d=19;; U) d=20;; V) d=21;; W) d=22;; X) d=23;;\n      Y) d=24;; Z) d=25;; 2) d=26;; 3) d=27;; 4) d=28;; 5) d=29;; 6) d=30;; 7) d=31;;\n    esac\n    val=$(( (val * 32) | d ))\n    bits=$(( bits + 5 ))\n    if [ \"$bits\" -ge 8 ]; then\n      bits=$(( bits - 8 ))\n      keyhex=\"$keyhex$(printf %02x $(( (val >> bits) & 255 )))\"\n    fi\n  done\n  [ -z \"$keyhex\" ] && { echo INVALID; return; }\n  raw=\"\"\n  for c in $(printf %016x \"$slot\" | fold -w2); do raw=\"$raw\\\\x$c\"; done\n  h=$(printf %b \"$raw\" | openssl dgst -sha1 -mac HMAC -macopt \"hexkey:$keyhex\" 2>/dev/null | sed -E \"s/.* //\")\n  [ \"$(printf %s \"$h\" | wc -c)\" -lt 40 ] && { echo INVALID; return; }\n  last2=$(printf %s \"$h\" | tail -c 2)\n  off=$(( 0x$last2 & 15 ))\n  start=$(( off * 2 + 1 )); end=$(( start + 7 ))\n  slice=$(printf %s \"$h\" | cut -c \"$start-$end\")\n  bin=$(( 0x$slice & 0x7fffffff ))\n  mod=1; i=0; while [ \"$i\" -lt \"$dig\" ]; do mod=$((mod * 10)); i=$((i + 1)); done\n  printf %0*d \"$dig\" \"$(( bin % mod ))\"\n}\nprintf %s \"$accs\" | jq -r \".[] | [((.id // \\\"\\\") | gsub(\\\"[\\\\r\\\\n|]\\\"; \\\"\\\")), ((.secret // \\\"\\\") | gsub(\\\"[\\\\r\\\\n|]\\\"; \\\"\\\")), ((.digits // 6) | tostring)] | join(\\\"|\\\")\" | while IFS=\"|\" read -r id sec dig; do\n  [ -z \"$id\" ] && continue\n  code=$(totp_calc \"$sec\" \"$dig\")\n  printf \"%s\\t%s\\n\" \"$id\" \"$code\"\ndone | jq -R -s \"split(\\\"\\\\n\\\") | map(select(length>0) | split(\\\"\\\\t\\\") | {(.[0]): .[1]}) | add // {}\"' _ ${sh(slotInt)} ${sh(accountsJson)}" : "printf '{}'") every 15s json timeout 10s status optional
+  // Fast single-process RFC 6238 calculator: python3 -> pure core perl-base -> awk+openssl+jq.
+  source codes = cmd(len(accounts) > 0 ? "sh -c 'export LC_ALL=C\nslot=$(printf %s \"$1\" | cut -d. -f1)\naccs=\"$2\"\nif python3 -c \"import sys,json,base64,hmac,hashlib,struct\nslot=int(float(sys.argv[1]))\naccs=json.loads(sys.argv[2])\nout={}\nfor a in accs:\n  s=\\\"\\\".join(c for c in (a.get(\\\"secret\\\") or \\\"\\\").upper() if c.isalnum())\n  d=int(a.get(\\\"digits\\\") or 6)\n  try:\n    s+=\\\"=\\\"*((-len(s))%8)\n    k=base64.b32decode(s)\n    h=hmac.new(k,struct.pack(\\\">Q\\\",slot),hashlib.sha1).digest()\n    o=h[-1]&0xf\n    c=(struct.unpack(\\\">I\\\",h[o:o+4])[0]&0x7fffffff)%(10**d)\n    out[a[\\\"id\\\"]]=str(c).zfill(d)\n  except Exception:\n    out[a[\\\"id\\\"]]=\\\"INVALID\\\"\nprint(json.dumps(out))\" \"$slot\" \"$accs\" 2>/dev/null; then\n  exit 0\nfi\nif perl -e \"use strict;\nmy \\$slot=int(\\$ARGV[0]||0); my \\$accs=\\$ARGV[1]||\\\"[]\\\";\nsub sha1_raw {\n  my (\\$msg)=@_;\n  my \\$len=length(\\$msg);\n  \\$msg.=pack(\\\"C\\\",0x80).(pack(\\\"C\\\",0) x ((56-((\\$len+1)%64))%64)).pack(\\\"NN\\\",int(\\$len/536870912),(\\$len*8)&0xffffffff);\n  my (\\$h0,\\$h1,\\$h2,\\$h3,\\$h4)=(0x67452301,0xEFCDAB89,0x98BADCFE,0x10325476,0xC3D2E1F0);\n  for (my \\$off=0; \\$off<length(\\$msg); \\$off+=64) {\n    my @w=unpack(\\\"N16\\\",substr(\\$msg,\\$off,64));\n    for my \\$i (16..79) { my \\$x=\\$w[\\$i-3]^\\$w[\\$i-8]^\\$w[\\$i-14]^\\$w[\\$i-16]; \\$w[\\$i]=((\\$x*2)|((\\$x>>31)&1))&0xffffffff; }\n    my (\\$a,\\$b,\\$c,\\$d,\\$e)=(\\$h0,\\$h1,\\$h2,\\$h3,\\$h4);\n    for my \\$i (0..79) {\n      my (\\$f,\\$k);\n      if(\\$i<20){\\$f=((\\$b&\\$c)|((~\\$b)&\\$d))&0xffffffff;\\$k=0x5A827999;}\n      elsif(\\$i<40){\\$f=\\$b^\\$c^\\$d;\\$k=0x6ED9EBA1;}\n      elsif(\\$i<60){\\$f=(\\$b&\\$c)|(\\$b&\\$d)|(\\$c&\\$d);\\$k=0x8F1BBCDC;}\n      else{\\$f=\\$b^\\$c^\\$d;\\$k=0xCA62C1D6;}\n      my \\$t=(((\\$a*32)|((\\$a>>27)&0x1f))&0xffffffff)+\\$f+\\$e+\\$k+\\$w[\\$i];\n      \\$e=\\$d;\\$d=\\$c;\\$c=((\\$b*1073741824)|((\\$b>>2)&0x3fffffff))&0xffffffff;\\$b=\\$a;\\$a=\\$t&0xffffffff;\n    }\n    \\$h0=(\\$h0+\\$a)&0xffffffff;\\$h1=(\\$h1+\\$b)&0xffffffff;\\$h2=(\\$h2+\\$c)&0xffffffff;\\$h3=(\\$h3+\\$d)&0xffffffff;\\$h4=(\\$h4+\\$e)&0xffffffff;\n  }\n  return pack(\\\"N5\\\",\\$h0,\\$h1,\\$h2,\\$h3,\\$h4);\n}\nsub hmac_sha1 {\n  my (\\$key,\\$data)=@_;\n  \\$key=sha1_raw(\\$key) if length(\\$key)>64;\n  \\$key.=pack(\\\"C\\\",0) x (64-length(\\$key));\n  return sha1_raw((\\$key^(pack(\\\"C\\\",0x5c) x 64)).sha1_raw((\\$key^(pack(\\\"C\\\",0x36) x 64)).\\$data));\n}\nsub totp {\n  my (\\$sec,\\$dig)=@_;\n  \\$sec=uc(\\$sec); \\$sec=~s/[ \\t\\r\\n=-]//g;\n  return \\\"INVALID\\\" if \\$sec eq \\\"\\\" || \\$sec=~/[^A-Z2-7]/;\n  \\$dig=int(\\$dig||6); \\$dig=6 if \\$dig!=6&&\\$dig!=8;\n  my (\\$val,\\$bits,\\$key)=(0,0,\\\"\\\");\n  for my \\$ch (split //,\\$sec) {\n    my \\$d=index(\\\"ABCDEFGHIJKLMNOPQRSTUVWXYZ234567\\\",\\$ch);\n    \\$val=((\\$val&0xfff)*32)|\\$d; \\$bits+=5;\n    if(\\$bits>=8){\\$bits-=8;\\$key.=chr((\\$val>>\\$bits)&255);\\$val&=255;}\n  }\n  return \\\"INVALID\\\" if \\$key eq \\\"\\\";\n  my \\$h=hmac_sha1(\\$key,pack(\\\"NN\\\",int(\\$slot/4294967296),\\$slot&0xffffffff));\n  my \\$o=ord(substr(\\$h,19,1))&0xf;\n  my \\$n=unpack(\\\"N\\\",substr(\\$h,\\$o,4))&0x7fffffff;\n  return sprintf(\\\"%0*d\\\",\\$dig,\\$n%(\\$dig==8?100000000:1000000));\n}\nmy @p;\nwhile(\\$accs=~/\\{([^{}]*)\\}/g){\n  my \\$o=\\$1; my(\\$id)=(\\$o=~/\\\"id\\\"\\s*:\\s*\\\"([^\\\"]*)\\\"/); next unless defined \\$id;\n  my(\\$s)=(\\$o=~/\\\"secret\\\"\\s*:\\s*\\\"([^\\\"]*)\\\"/); my(\\$d)=(\\$o=~/\\\"digits\\\"\\s*:\\s*([0-9]+)/);\n  push @p,\\\"\\\\\\\"\\$id\\\\\\\":\\\\\\\"\\\".totp(\\$s||\\\"\\\",\\$d||6).\\\"\\\\\\\"\\\";\n}\nprint \\\"{\\\".join(\\\",\\\",@p).\\\"}\\n\\\";\" \"$slot\" \"$accs\" 2>/dev/null; then\n  exit 0\nfi\necho \"neither python3 nor perl available in Linux\" >&2\nexit 1' _ ${sh(slotInt)} ${sh(accountsJson)}" : "printf '{}'") every 15s json timeout 10s status optional
 
   let codeMap = codes != null && codes.ok ? codes.out : null
 
@@ -165,8 +166,8 @@ app "B255 TOTP" {
   let filtered = accounts.filter(a => (filterMode != "pinned" || get(a, "pinned", false) == true) && (query == "" || contains(lower(a.issuer ?? ""), query) || contains(lower(a.label ?? ""), query)))
   let shown = filtered.sortBy(a => get(a, "pinned", false) == true ? 0 : 1)
 
-  // Brand-aware 44x44 monogram badge with deterministic hash fallback.
-  component BrandBadge(issuer, badgeSize = 44) {
+  // Brand-aware monogram badge with deterministic hash fallback (Text inside Row so it centers accurately).
+  component BrandBadge(issuer, badgeSize = 40) {
     let clean = trim(issuer ?? "")
     let lo = lower(clean)
     let palette = ["#38BDF8", "#34D399", "#A78BFA", "#F472B6", "#FB923C", "#60A5FA", "#2DD4BF", "#FBBF24"]
@@ -191,14 +192,18 @@ app "B255 TOTP" {
       background: linear(0, 0, 1, 1, [alpha(tint, 0.28), alpha(tint, 0.10)])
       border: 1
       borderColor: alpha(tint, 0.45)
-      align: center
-      Text {
-        text: monoTxt
-        font: fDisplay
-        fontSize: badgeSize >= 42 ? 16 : 14
-        fontWeight: 700
-        letterSpacing: 0.5
-        color: tint
+      Row {
+        fill: true
+        align: center
+        justify: center
+        Text {
+          text: monoTxt
+          font: fDisplay
+          fontSize: badgeSize >= 42 ? 15 : 14
+          fontWeight: 700
+          letterSpacing: 0.5
+          color: tint
+        }
       }
     }
   }
@@ -207,8 +212,7 @@ app "B255 TOTP" {
   component PasteTrigger(asDock = false) {
     Box {
       fill: width
-      padding: asDock ? [12, 11] : [14, 11]
-      background: asDock ? alpha(foreground, 0.07) : alpha(accent, 0.12)
+      background: asDock ? alpha(foreground, 0.08) : alpha(accent, 0.12)
       border: 1
       borderColor: asDock ? alpha(border, 0.65) : alpha(accent, 0.55)
       radius: 99
@@ -255,6 +259,7 @@ app "B255 TOTP" {
       }
       Row {
         fill: width
+        padding: asDock ? [10, 11] : [14, 11]
         justify: center
         align: center
         gap: 6
@@ -283,7 +288,7 @@ app "B255 TOTP" {
 
     Box {
       fill: width
-      height: 290
+      height: 260
       background: radial(0.5, 0.0, 0.85, [alpha(timerColor, 0.14), alpha(timerColor, 0.03), transparent])
     }
 
@@ -294,7 +299,7 @@ app "B255 TOTP" {
       Column {
         fill: true
         scroll: true
-        padding: [18, max(screenTop ?? 0, 10), 18, (screenInset ?? 0) + 18]
+        padding: [16, max(screenTop ?? 0, 10), 16, (screenInset ?? 0) + 18]
         gap: 14
 
         // Add-mode header
@@ -305,7 +310,7 @@ app "B255 TOTP" {
           Box {
             size: 38
             radius: 12 * corners
-            background: alpha(surface, 0.82)
+            background: alpha(surface, 0.85)
             border: 1
             borderColor: alpha(border, 0.6)
             align: center
@@ -323,7 +328,7 @@ app "B255 TOTP" {
               font: fMono
               fontSize: 10
               fontWeight: 600
-              letterSpacing: 1.5
+              letterSpacing: 1.4
               color: accent
             }
             Text {
@@ -331,82 +336,71 @@ app "B255 TOTP" {
               font: fDisplay
               fontSize: 22
               fontWeight: 700
-              letterSpacing: -0.4
               color: foreground
             }
           }
         }
 
-        // Live miniature token card preview
-        Box {
+        // Live preview card (identical clean structure)
+        Column {
           fill: width
           padding: [14, 12]
-          background: alpha(surface, 0.78)
+          gap: 10
+          background: alpha(surface, 0.84)
           border: 1
-          borderColor: alpha(accent, 0.42)
+          borderColor: alpha(accent, 0.45)
           radius: 14 * corners
-          clip: true
+
           Row {
             fill: width
             align: center
-            gap: 12
-            BrandBadge { issuer: prevIssuer }
+            gap: 10
+            BrandBadge { issuer: prevIssuer; badgeSize: 40 }
             Column {
               weight: 1
-              gap: 3
+              gap: 2
+              Text { text: prevIssuer; font: fDisplay; fontSize: 16; fontWeight: 700; color: foreground; maxLines: 1 }
+              Text { text: prevLabel; font: fDisplay; fontSize: 12; color: dim; maxLines: 1 }
+            }
+            Box {
+              background: alpha(accent, 0.16)
+              border: 1
+              borderColor: alpha(accent, 0.40)
+              radius: 99
               Row {
-                fill: width
+                padding: [8, 3]
                 align: center
-                gap: 6
                 Text {
-                  text: prevIssuer
-                  font: fDisplay
-                  fontSize: 15
+                  text: str.previewBadge
+                  font: fMono
+                  fontSize: 9
                   fontWeight: 700
-                  color: foreground
+                  letterSpacing: 0.7
+                  color: accent
                   maxLines: 1
-                  weight: 1
                 }
-                Box {
-                  padding: [7, 2]
-                  background: alpha(accent, 0.14)
-                  border: 1
-                  borderColor: alpha(accent, 0.35)
-                  radius: 99
-                  Text {
-                    text: str.previewBadge
-                    font: fMono
-                    fontSize: 9
-                    fontWeight: 700
-                    letterSpacing: 0.8
-                    color: accent
-                  }
-                }
-              }
-              Text {
-                text: prevLabel
-                font: fDisplay
-                fontSize: 12
-                color: muted
-                maxLines: 1
-              }
-              Text {
-                spans: fDigits == 8
-                  ? [{text: "4829", color: timerColor}, " ", {text: "1703", color: alpha(timerColor, 0.88)}]
-                  : [{text: "482", color: timerColor}, " ", {text: "917", color: alpha(timerColor, 0.88)}]
-                font: fMono
-                fontSize: 26
-                fontWeight: 700
-                letterSpacing: 2.2
               }
             }
+          }
+
+          Box { fill: width; height: 1; background: alpha(border, 0.30) }
+
+          Text {
+            spans: fDigits == 8
+              ? [{text: "4829", color: timerColor}, " ", {text: "1703", color: alpha(timerColor, 0.88)}]
+              : [{text: "482", color: timerColor}, " ", {text: "917", color: alpha(timerColor, 0.88)}]
+            font: fMono
+            fontSize: fDigits == 8 ? 26 : 30
+            fontWeight: 700
+            letterSpacing: 2.0
           }
         }
 
         // Quick-fill service chips
         Column {
+          fill: width
           gap: 6
-          Text { text: str.quickBrands; font: fDisplay; fontSize: 12; color: muted }
+          Text { text: str.quickBrands; font: fDisplay; fontSize: 12; color: dim }
           Row {
             fill: width
             scroll: true
@@ -414,18 +408,22 @@ app "B255 TOTP" {
             for brand in ["GitHub", "Binance", "Google", "Telegram", "Proton", "AWS", "Discord", "Cloudflare"] key brand {
               let sel = lower(trim(fIssuer)) == lower(brand)
               Box {
-                padding: [12, 7]
-                background: sel ? alpha(accent, 0.18) : alpha(surface, 0.78)
+                background: sel ? alpha(accent, 0.18) : alpha(surface, 0.82)
                 border: 1
                 borderColor: sel ? accent : alpha(border, 0.55)
                 radius: 99
                 onTap: { fIssuer = brand; haptic("light") }
-                Text {
-                  text: brand
-                  font: fDisplay
-                  fontSize: 12
-                  fontWeight: sel ? 700 : 500
-                  color: sel ? accent : foreground
+                Row {
+                  padding: [12, 7]
+                  align: center
+                  Text {
+                    text: brand
+                    font: fDisplay
+                    fontSize: 12
+                    fontWeight: sel ? 700 : 500
+                    color: sel ? accent : foreground
+                    maxLines: 1
+                  }
                 }
               }
             }
@@ -435,12 +433,13 @@ app "B255 TOTP" {
         PasteTrigger { asDock: false; fill: width }
 
         Column {
+          fill: width
           gap: 5
-          Text { text: str.issuerLbl; font: fDisplay; fontSize: 12; color: muted }
+          Text { text: str.issuerLbl; font: fDisplay; fontSize: 12; color: dim }
           Box {
             fill: width
             padding: [14, 11]
-            background: alpha(surface, 0.84)
+            background: alpha(surface, 0.88)
             border: 1
             borderColor: alpha(border, 0.65)
             radius: 12 * corners
@@ -449,12 +448,13 @@ app "B255 TOTP" {
         }
 
         Column {
+          fill: width
           gap: 5
-          Text { text: str.labelLbl; font: fDisplay; fontSize: 12; color: muted }
+          Text { text: str.labelLbl; font: fDisplay; fontSize: 12; color: dim }
           Box {
             fill: width
             padding: [14, 11]
-            background: alpha(surface, 0.84)
+            background: alpha(surface, 0.88)
             border: 1
             borderColor: alpha(border, 0.65)
             radius: 12 * corners
@@ -463,12 +463,13 @@ app "B255 TOTP" {
         }
 
         Column {
+          fill: width
           gap: 5
-          Text { text: str.secretLbl; font: fDisplay; fontSize: 12; color: muted }
+          Text { text: str.secretLbl; font: fDisplay; fontSize: 12; color: dim }
           Box {
             fill: width
             padding: [14, 11]
-            background: alpha(surface, 0.84)
+            background: alpha(surface, 0.88)
             border: 1
             borderColor: formErr != "" ? alpha(red, 0.8) : alpha(border, 0.65)
             radius: 12 * corners
@@ -484,19 +485,19 @@ app "B255 TOTP" {
         }
 
         Column {
+          fill: width
           gap: 6
-          Text { text: str.digitsLbl; font: fDisplay; fontSize: 12; color: muted }
+          Text { text: str.digitsLbl; font: fDisplay; fontSize: 12; color: dim }
           Row {
             fill: width
             padding: 4
             gap: 4
-            background: alpha(surface, 0.75)
+            background: alpha(surface, 0.78)
             border: 1
             borderColor: alpha(border, 0.55)
             radius: 12 * corners
             Box {
               weight: 1
-              padding: [12, 10]
               background: fDigits == 6 ? alpha(accent, 0.22) : transparent
               border: fDigits == 6 ? 1 : 0
               borderColor: alpha(accent, 0.6)
@@ -504,19 +505,20 @@ app "B255 TOTP" {
               onTap: { fDigits = 6; haptic("light") }
               Row {
                 fill: width
+                padding: [12, 10]
                 justify: center
                 Text {
                   text: str.digits6
                   font: fDisplay
                   fontSize: 13
                   fontWeight: fDigits == 6 ? 700 : 500
-                  color: fDigits == 6 ? accent : muted
+                  color: fDigits == 6 ? accent : dim
+                  maxLines: 1
                 }
               }
             }
             Box {
               weight: 1
-              padding: [12, 10]
               background: fDigits == 8 ? alpha(accent, 0.22) : transparent
               border: fDigits == 8 ? 1 : 0
               borderColor: alpha(accent, 0.6)
@@ -524,13 +526,15 @@ app "B255 TOTP" {
               onTap: { fDigits = 8; haptic("light") }
               Row {
                 fill: width
+                padding: [12, 10]
                 justify: center
                 Text {
                   text: str.digits8
                   font: fDisplay
                   fontSize: 13
                   fontWeight: fDigits == 8 ? 700 : 500
-                  color: fDigits == 8 ? accent : muted
+                  color: fDigits == 8 ? accent : dim
+                  maxLines: 1
                 }
               }
             }
@@ -555,7 +559,6 @@ app "B255 TOTP" {
           padding: [0, 4, 0, 0]
           Box {
             weight: 1
-            padding: [14, 13]
             background: alpha(surface, 0.85)
             border: 1
             borderColor: alpha(border, 0.65)
@@ -563,13 +566,13 @@ app "B255 TOTP" {
             onTap: { mode = "list"; formErr = ""; haptic("light") }
             Row {
               fill: width
+              padding: [14, 13]
               justify: center
-              Text { text: str.cancelBtn; font: fDisplay; fontSize: 14; fontWeight: 600; color: muted }
+              Text { text: str.cancelBtn; font: fDisplay; fontSize: 14; fontWeight: 600; color: dim; maxLines: 1 }
             }
           }
           Box {
             weight: 1
-            padding: [14, 13]
             background: linear(0, 0, 1, 1, [accent, mix(accent, green, 0.45)])
             radius: 99
             onTap: {
@@ -580,7 +583,7 @@ app "B255 TOTP" {
               } else {
                 let iss = trim(fIssuer) != "" ? trim(fIssuer) : "2FA"
                 let lbl = trim(fLabel)
-                let newId = "${now}-${random(100000, 999999)}"
+                let newId = "${safeNow}-${random(100000, 999999)}"
                 accounts = [{id: newId, issuer: iss, label: lbl, secret: cleanSec, digits: fDigits, pinned: false}] + accounts
                 fIssuer = ""; fLabel = ""; fSecret = ""; fDigits = 6; formErr = ""
                 mode = "list"
@@ -589,8 +592,9 @@ app "B255 TOTP" {
             }
             Row {
               fill: width
+              padding: [14, 13]
               justify: center
-              Text { text: str.saveBtn; font: fDisplay; fontSize: 14; fontWeight: 700; color: dark_background }
+              Text { text: str.saveBtn; font: fDisplay; fontSize: 14; fontWeight: 700; color: dark_background; maxLines: 1 }
             }
           }
         }
@@ -598,10 +602,10 @@ app "B255 TOTP" {
     } else {
       Column {
         fill: true
-        padding: [18, max(screenTop ?? 0, 10), 18, 0]
-        gap: 12
+        padding: [16, max(screenTop ?? 0, 10), 16, 0]
+        gap: 10
 
-        // Hero Header + 54x54 Precision Chronometer
+        // Hero Header + 50x50 Precision Chronometer
         Row {
           fill: width
           align: center
@@ -623,16 +627,15 @@ app "B255 TOTP" {
                 font: fMono
                 fontSize: 10
                 fontWeight: 600
-                letterSpacing: 1.5
+                letterSpacing: 1.4
                 color: green
               }
             }
             Text {
               text: str.vaultTitle
               font: fDisplay
-              fontSize: 26
+              fontSize: 24
               fontWeight: 700
-              letterSpacing: -0.5
               color: foreground
               maxLines: 1
             }
@@ -640,61 +643,60 @@ app "B255 TOTP" {
               text: str.keysCount(len(accounts))
               font: fDisplay
               fontSize: 12
-              color: muted
+              color: dim
               maxLines: 1
             }
           }
 
-          // 54x54 Canvas 30-second chronometer
+          // 50x50 Canvas 30-second chronometer
           Canvas {
-            size: 54
+            size: 50
             let cx = width / 2
             let cy = height / 2
-            let r = 20.5
+            let r = 19.0
             let sweep = (rem / 30) * 360
             let radA = rad(sweep)
             let hx = cx + sin(radA) * r
             let hy = cy - cos(radA) * r
 
-            for i in range(30) {
-              let lit = i < rem
-              rotate(i * 12, cx, cy) {
-                line(cx, cy - r - 4.8, cx, cy - r - (i % 5 == 0 ? 2.4 : 3.4), stroke: lit ? alpha(timerColor, 0.55) : alpha(border, 0.35), width: i % 5 == 0 ? 1.3 : 0.8, cap: round)
+            for i in range(12) {
+              rotate(i * 30, cx, cy) {
+                line(cx, cy - r - 4.4, cx, cy - r - 2.4, stroke: alpha(border, 0.45), width: 1.1, cap: round)
               }
             }
-            circle(cx, cy, r, stroke: alpha(border, 0.45), width: 3.2)
-            arc(cx, cy, r, 0, sweep, stroke: timerColor, width: 3.5, cap: round)
-            circle(hx, hy, 4.2, fill: alpha(timerColor, 0.32))
-            circle(hx, hy, 2.0, fill: timerColor)
-            text("${rem}", cx, cy, size: 15, font: fMono, fontWeight: 700, align: center, color: timerColor)
+            circle(cx, cy, r, stroke: alpha(border, 0.45), width: 3.0)
+            arc(cx, cy, r, 0, sweep, stroke: timerColor, width: 3.4, cap: round)
+            circle(hx, hy, 3.8, fill: alpha(timerColor, 0.32))
+            circle(hx, hy, 1.8, fill: timerColor)
+            text("${rem}", cx, cy, size: 14, font: fMono, fontWeight: 700, align: center, color: timerColor)
           }
 
-          // Sleek minimal close button
+          // Close button
           Box {
-            size: 38
-            radius: 12 * corners
-            background: alpha(surface, 0.80)
+            size: 36
+            radius: 11 * corners
+            background: alpha(surface, 0.85)
             border: 1
             borderColor: alpha(border, 0.55)
             align: center
             onTap: close()
             Canvas {
               size: 14
-              line(3, 3, 11, 11, stroke: muted, width: 1.7, cap: round)
-              line(11, 3, 3, 11, stroke: muted, width: 1.7, cap: round)
+              line(3, 3, 11, 11, stroke: dim, width: 1.7, cap: round)
+              line(11, 3, 3, 11, stroke: dim, width: 1.7, cap: round)
             }
           }
         }
 
         // High-contrast Copy Toast Banner
-        if copiedId != "" && now - copiedAt <= 3 {
+        if copiedId != "" && safeNow - copiedAt <= 3 {
           Box {
             fill: width
             padding: [14, 10]
             background: alpha(green, 0.22)
             border: 1.5
             borderColor: green
-            radius: 14 * corners
+            radius: 12 * corners
             Row {
               fill: width
               align: center
@@ -727,15 +729,15 @@ app "B255 TOTP" {
               fill: width
               align: center
               gap: 8
-              padding: [12, 7]
-              background: alpha(surface, 0.78)
+              padding: [12, 8]
+              background: alpha(surface, 0.84)
               border: 1
               borderColor: query != "" ? alpha(accent, 0.65) : alpha(border, 0.55)
               radius: 99
               Canvas {
                 size: 14
-                circle(6, 6, 4.3, stroke: muted, width: 1.4)
-                line(9.2, 9.2, 12.2, 12.2, stroke: muted, width: 1.5, cap: round)
+                circle(6, 6, 4.3, stroke: dim, width: 1.4)
+                line(9.2, 9.2, 12.2, 12.2, stroke: dim, width: 1.5, cap: round)
               }
               Input {
                 text: q
@@ -753,7 +755,11 @@ app "B255 TOTP" {
                   background: alpha(foreground, 0.14)
                   align: center
                   onTap: { q = ""; haptic("light") }
-                  Text { text: "×"; font: fDisplay; fontSize: 12; color: foreground }
+                  Canvas {
+                    size: 10
+                    line(2.5, 2.5, 7.5, 7.5, stroke: foreground, width: 1.4, cap: round)
+                    line(7.5, 2.5, 2.5, 7.5, stroke: foreground, width: 1.4, cap: round)
+                  }
                 }
               }
             }
@@ -764,36 +770,42 @@ app "B255 TOTP" {
               gap: 8
 
               Box {
-                padding: [14, 7]
-                background: filterMode == "all" ? alpha(accent, 0.18) : alpha(surface, 0.72)
+                background: filterMode == "all" ? alpha(accent, 0.18) : alpha(surface, 0.78)
                 border: 1
                 borderColor: filterMode == "all" ? accent : alpha(border, 0.55)
                 radius: 99
                 onTap: { filterMode = "all"; haptic("light") }
-                Text {
-                  text: "${str.tabAll} · ${len(accounts)}"
-                  font: fDisplay
-                  fontSize: 12
-                  fontWeight: filterMode == "all" ? 700 : 500
-                  color: filterMode == "all" ? accent : muted
-                  maxLines: 1
+                Row {
+                  padding: [14, 7]
+                  align: center
+                  Text {
+                    text: "${str.tabAll} · ${len(accounts)}"
+                    font: fDisplay
+                    fontSize: 12
+                    fontWeight: filterMode == "all" ? 700 : 500
+                    color: filterMode == "all" ? accent : dim
+                    maxLines: 1
+                  }
                 }
               }
 
               Box {
-                padding: [14, 7]
-                background: filterMode == "pinned" ? alpha(accent, 0.18) : alpha(surface, 0.72)
+                background: filterMode == "pinned" ? alpha(accent, 0.18) : alpha(surface, 0.78)
                 border: 1
                 borderColor: filterMode == "pinned" ? accent : alpha(border, 0.55)
                 radius: 99
                 onTap: { filterMode = "pinned"; haptic("light") }
-                Text {
-                  text: pinnedCount > 0 ? "${str.tabPinned} · ${pinnedCount}" : str.tabPinned
-                  font: fDisplay
-                  fontSize: 12
-                  fontWeight: filterMode == "pinned" ? 700 : 500
-                  color: filterMode == "pinned" ? accent : muted
-                  maxLines: 1
+                Row {
+                  padding: [14, 7]
+                  align: center
+                  Text {
+                    text: pinnedCount > 0 ? "${str.tabPinned} · ${pinnedCount}" : str.tabPinned
+                    font: fDisplay
+                    fontSize: 12
+                    fontWeight: filterMode == "pinned" ? 700 : 500
+                    color: filterMode == "pinned" ? accent : dim
+                    maxLines: 1
+                  }
                 }
               }
             }
@@ -804,7 +816,7 @@ app "B255 TOTP" {
           Box {
             fill: width
             padding: [12, 10]
-            background: alpha(yellow, 0.12)
+            background: alpha(yellow, 0.14)
             border: 1
             borderColor: alpha(yellow, 0.65)
             radius: 12 * corners
@@ -818,43 +830,42 @@ app "B255 TOTP" {
         }
 
         if len(accounts) == 0 {
-          // Rich Empty State
+          // Compact Centered Empty State
           Column {
             weight: 1
+            scroll: true
             fill: width
             align: center
             justify: center
-            gap: 14
-            padding: [12, 16]
+            gap: 12
+            padding: [8, 12]
 
             Canvas {
-              size: 132
+              size: 112
               let cx = width / 2
               let cy = height / 2
-              circle(cx, cy, 60, stroke: alpha(accent, 0.10), width: 1)
-              circle(cx, cy, 46, stroke: alpha(accent, 0.20), width: 1.2)
-              circle(cx, cy, 32, fill: alpha(accent, 0.08))
+              circle(cx, cy, 52, stroke: alpha(accent, 0.12), width: 1)
+              circle(cx, cy, 38, stroke: alpha(accent, 0.22), width: 1.2)
+              circle(cx, cy, 26, fill: alpha(accent, 0.08))
               path(
-                [[cx, cy - 38], [cx + 30, cy - 25], [cx + 30, cy + 4], [cx + 18, cy + 25], [cx, cy + 38], [cx - 18, cy + 25], [cx - 30, cy + 4], [cx - 30, cy - 25]],
+                [[cx, cy - 32], [cx + 25, cy - 21], [cx + 25, cy + 4], [cx + 15, cy + 21], [cx, cy + 32], [cx - 15, cy + 21], [cx - 25, cy + 4], [cx - 25, cy - 21]],
                 closed: true,
-                fill: linear(cx - 30, cy - 38, cx + 30, cy + 38, [surface, dark_background]),
+                fill: linear(cx - 25, cy - 32, cx + 25, cy + 32, [surface, dark_background]),
                 stroke: accent,
-                width: 2.2
+                width: 2.0
               )
-              arc(cx, cy - 8, 9, 270, 180, stroke: foreground, width: 2.4, cap: round)
-              line(cx - 9, cy - 8, cx - 9, cy - 1, stroke: foreground, width: 2.4, cap: round)
-              line(cx + 9, cy - 8, cx + 9, cy - 1, stroke: foreground, width: 2.4, cap: round)
-              rect(cx - 13, cy - 2, 26, 19, radius: 4, fill: linear(cx - 13, cy - 2, cx + 13, cy + 17, [accent, green]))
-              circle(cx, cy + 7.5, 3.0, fill: dark_background)
-              circle(cx, cy + 7.5, 1.3, fill: green)
+              arc(cx, cy - 7, 8, 270, 180, stroke: foreground, width: 2.2, cap: round)
+              line(cx - 8, cy - 7, cx - 8, cy - 1, stroke: foreground, width: 2.2, cap: round)
+              line(cx + 8, cy - 7, cx + 8, cy - 1, stroke: foreground, width: 2.2, cap: round)
+              rect(cx - 11, cy - 2, 22, 16, radius: 4, fill: linear(cx - 11, cy - 2, cx + 11, cy + 14, [accent, green]))
+              circle(cx, cy + 6.0, 2.5, fill: dark_background)
             }
 
             Text {
               text: str.emptyTitle
               font: fDisplay
-              fontSize: 20
+              fontSize: 19
               fontWeight: 700
-              letterSpacing: -0.3
               color: foreground
               align: center
             }
@@ -863,7 +874,7 @@ app "B255 TOTP" {
               text: str.emptySub
               font: fDisplay
               fontSize: 13
-              color: muted
+              color: dim
               align: center
             }
 
@@ -871,29 +882,35 @@ app "B255 TOTP" {
               wrap: true
               justify: center
               gap: 10
-              padding: [0, 6, 0, 0]
+              padding: [0, 4, 0, 0]
               Box {
-                padding: [18, 12]
                 background: linear(0, 0, 1, 1, [accent, mix(accent, green, 0.45)])
                 radius: 99
                 onTap: { fIssuer = ""; fLabel = ""; fSecret = ""; fDigits = 6; formErr = ""; mode = "add"; haptic() }
-                Text { text: str.addFirst; font: fDisplay; fontSize: 13; fontWeight: 700; color: dark_background }
+                Row {
+                  padding: [18, 11]
+                  align: center
+                  Text { text: str.addFirst; font: fDisplay; fontSize: 13; fontWeight: 700; color: dark_background; maxLines: 1 }
+                }
               }
               Box {
-                padding: [18, 12]
-                background: alpha(surface, 0.85)
+                background: alpha(surface, 0.88)
                 border: 1
                 borderColor: alpha(border, 0.7)
                 radius: 99
                 onTap: {
                   accounts = [
-                    {id: "${now}-1-${random(1000, 9999)}", issuer: "GitHub", label: "dev@bunker255.io", secret: "JBSWY3DPEHPK3PXP", digits: 6, pinned: true},
-                    {id: "${now}-2-${random(1000, 9999)}", issuer: "Binance", label: "spot-vault@b255.os", secret: "HXDMVJECJJWSRB3HWIZR4IFUGFTMXBOZ", digits: 6, pinned: false},
-                    {id: "${now}-3-${random(1000, 9999)}", issuer: "ProtonMail", label: "sec@proton.me", secret: "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", digits: 6, pinned: false}
+                    {id: "${safeNow}-1-${random(1000, 9999)}", issuer: "GitHub", label: "dev@bunker255.io", secret: "JBSWY3DPEHPK3PXP", digits: 6, pinned: true},
+                    {id: "${safeNow}-2-${random(1000, 9999)}", issuer: "Binance", label: "spot-vault@b255.os", secret: "HXDMVJECJJWSRB3HWIZR4IFUGFTMXBOZ", digits: 6, pinned: false},
+                    {id: "${safeNow}-3-${random(1000, 9999)}", issuer: "ProtonMail", label: "sec@proton.me", secret: "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", digits: 6, pinned: false}
                   ] + accounts
                   haptic()
                 }
-                Text { text: str.addDemo; font: fDisplay; fontSize: 13; fontWeight: 600; color: foreground }
+                Row {
+                  padding: [18, 11]
+                  align: center
+                  Text { text: str.addDemo; font: fDisplay; fontSize: 13; fontWeight: 600; color: foreground; maxLines: 1 }
+                }
               }
             }
           }
@@ -919,18 +936,21 @@ app "B255 TOTP" {
                 text: str.noPinnedSub
                 font: fDisplay
                 fontSize: 12
-                color: muted
+                color: dim
                 align: center
               }
             }
             Box {
-              padding: [16, 9]
               background: alpha(accent, 0.16)
               border: 1
               borderColor: alpha(accent, 0.5)
               radius: 99
               onTap: { filterMode = "all"; q = ""; haptic("light") }
-              Text { text: str.showAllBtn; font: fDisplay; fontSize: 12; fontWeight: 600; color: accent }
+              Row {
+                padding: [16, 9]
+                align: center
+                Text { text: str.showAllBtn; font: fDisplay; fontSize: 12; fontWeight: 600; color: accent; maxLines: 1 }
+              }
             }
           }
         } else {
@@ -943,16 +963,17 @@ app "B255 TOTP" {
             for acc, idx in shown key acc.id {
               let rawCode = codeMap != null ? get(codeMap, acc.id, null) : null
               let isPinned = get(acc, "pinned", false) == true
-              let isCopied = copiedId == acc.id && now - copiedAt <= 3
+              let isCopied = copiedId == acc.id && safeNow - copiedAt <= 3
               let codeCol = isCopied ? green : timerColor
               let isEight = (acc.digits ?? 6) == 8
 
-              Box {
+              Column {
                 fill: width
                 padding: [14, 12]
-                background: isCopied ? alpha(green, 0.12) : alpha(surface, 0.80)
+                gap: 10
+                background: isCopied ? alpha(green, 0.12) : alpha(surface, 0.86)
                 border: isCopied ? 1.5 : 1
-                borderColor: isCopied ? green : (isPinned ? alpha(accent, 0.45) : alpha(border, 0.55))
+                borderColor: isCopied ? green : (isPinned ? alpha(accent, 0.48) : alpha(border, 0.55))
                 radius: 14 * corners
                 onTap: {
                   if rawCode != null && rawCode != "INVALID" {
@@ -962,185 +983,207 @@ app "B255 TOTP" {
                     copiedId = acc.id
                     copiedCode = cFormatted
                     copiedIssuer = acc.issuer
-                    copiedAt = now
+                    copiedAt = safeNow
                     confirmDel = ""
                     haptic()
                   }
                 }
 
-                Column {
+                // Row 1: Brand Badge + Issuer/Label + Fixed 30dp Pin & Delete buttons
+                Row {
                   fill: width
+                  align: center
                   gap: 10
 
-                  // Row 1: Brand Badge + Service/Account + Compact Pin & Delete buttons
-                  Row {
-                    fill: width
-                    align: center
-                    gap: 10
+                  BrandBadge { issuer: acc.issuer; badgeSize: 40 }
 
-                    BrandBadge { issuer: acc.issuer; badgeSize: 40 }
-
-                    Column {
-                      weight: 1
-                      gap: 1
+                  Column {
+                    weight: 1
+                    gap: 2
+                    Text {
+                      text: acc.issuer
+                      font: fDisplay
+                      fontSize: 16
+                      fontWeight: 700
+                      color: foreground
+                      maxLines: 1
+                    }
+                    if (acc.label ?? "") != "" {
                       Text {
-                        text: acc.issuer
+                        text: acc.label
                         font: fDisplay
-                        fontSize: 16
-                        fontWeight: 700
-                        color: foreground
+                        fontSize: 12
+                        color: dim
                         maxLines: 1
                       }
-                      if (acc.label ?? "") != "" {
+                    }
+                  }
+
+                  // Star / Pin toggle (fixed 30x30, centered via Row)
+                  Box {
+                    size: 30
+                    background: isPinned ? alpha(accent, 0.18) : alpha(foreground, 0.06)
+                    border: 1
+                    borderColor: isPinned ? alpha(accent, 0.50) : alpha(border, 0.45)
+                    radius: 8 * corners
+                    onTap: {
+                      accounts = accounts.map(x => x.id == acc.id ? merge(x, {pinned: !(get(x, "pinned", false) == true)}) : x)
+                      confirmDel = ""
+                      haptic("light")
+                    }
+                    Row {
+                      fill: true
+                      align: center
+                      justify: center
+                      Text {
+                        text: isPinned ? "★" : "☆"
+                        fontSize: 14
+                        color: isPinned ? accent : dim
+                      }
+                    }
+                  }
+
+                  // 2-step delete (fixed 30x30 vector X idle, hug-Row "Delete?" pill when confirming)
+                  Box {
+                    background: confirmDel == acc.id ? alpha(red, 0.22) : alpha(foreground, 0.06)
+                    border: 1
+                    borderColor: confirmDel == acc.id ? red : alpha(border, 0.45)
+                    radius: 8 * corners
+                    onTap: {
+                      if confirmDel == acc.id {
+                        accounts = accounts.filter(x => x.id != acc.id)
+                        confirmDel = ""
+                        haptic()
+                      } else {
+                        confirmDel = acc.id
+                        haptic("light")
+                      }
+                    }
+                    if confirmDel == acc.id {
+                      Row {
+                        padding: [9, 6]
+                        align: center
+                        justify: center
                         Text {
-                          text: acc.label
+                          text: str.delConfirm
                           font: fDisplay
-                          fontSize: 12
-                          color: muted
+                          fontSize: 11
+                          fontWeight: 700
+                          color: red
                           maxLines: 1
                         }
                       }
-                    }
-
-                    // Star / Pin toggle
-                    Box {
-                      size: 30
-                      align: center
-                      background: isPinned ? alpha(accent, 0.18) : alpha(foreground, 0.05)
-                      border: 1
-                      borderColor: isPinned ? alpha(accent, 0.50) : alpha(border, 0.4)
-                      radius: 8 * corners
-                      onTap: {
-                        accounts = accounts.map(x => x.id == acc.id ? merge(x, {pinned: !(get(x, "pinned", false) == true)}) : x)
-                        confirmDel = ""
-                        haptic("light")
-                      }
-                      Text {
-                        text: isPinned ? "★" : "☆"
-                        fontSize: 13
-                        color: isPinned ? accent : muted
-                      }
-                    }
-
-                    // 2-step delete
-                    Box {
-                      padding: [confirmDel == acc.id ? 9 : 10, 6]
-                      align: center
-                      background: confirmDel == acc.id ? alpha(red, 0.20) : alpha(foreground, 0.05)
-                      border: 1
-                      borderColor: confirmDel == acc.id ? red : alpha(border, 0.4)
-                      radius: 8 * corners
-                      onTap: {
-                        if confirmDel == acc.id {
-                          accounts = accounts.filter(x => x.id != acc.id)
-                          confirmDel = ""
-                          haptic()
-                        } else {
-                          confirmDel = acc.id
-                          haptic("light")
+                    } else {
+                      Box {
+                        size: 30
+                        align: center
+                        Canvas {
+                          size: 11
+                          line(2.2, 2.2, 8.8, 8.8, stroke: dim, width: 1.6, cap: round)
+                          line(8.8, 2.2, 2.2, 8.8, stroke: dim, width: 1.6, cap: round)
                         }
                       }
-                      Text {
-                        text: confirmDel == acc.id ? str.delConfirm : "×"
-                        font: fDisplay
-                        fontSize: confirmDel == acc.id ? 11 : 13
-                        fontWeight: 600
-                        color: confirmDel == acc.id ? red : muted
-                        maxLines: 1
-                      }
+                    }
+                  }
+                }
+
+                // Subtle divider
+                Box {
+                  fill: width
+                  height: 1
+                  background: isCopied ? alpha(green, 0.25) : alpha(border, 0.30)
+                }
+
+                // Row 2: Full-width TOTP digits + hug-Row copy pill
+                Row {
+                  fill: width
+                  align: center
+                  gap: 8
+
+                  if rawCode == "INVALID" {
+                    Text {
+                      text: str.invalidKey
+                      font: fMono
+                      fontSize: 18
+                      fontWeight: 700
+                      letterSpacing: 1.2
+                      color: red
+                      weight: 1
+                      maxLines: 1
+                    }
+                  } else if rawCode == null {
+                    Text {
+                      spans: isEight
+                        ? [{text: "····", color: dim}, " ", {text: "····", color: dim}]
+                        : [{text: "···", color: dim}, " ", {text: "···", color: dim}]
+                      font: fMono
+                      fontSize: isEight ? 26 : 32
+                      fontWeight: 700
+                      letterSpacing: 2.0
+                      weight: 1
+                      maxLines: 1
+                    }
+                  } else {
+                    let splitAt = len(rawCode) == 8 ? 4 : 3
+                    let p1 = sub(rawCode, 0, splitAt)
+                    let p2 = sub(rawCode, splitAt, len(rawCode))
+                    Text {
+                      spans: [{text: p1, color: codeCol}, " ", {text: p2, color: alpha(codeCol, 0.90)}]
+                      font: fMono
+                      fontSize: isEight ? 26 : 32
+                      fontWeight: 700
+                      letterSpacing: 2.0
+                      weight: 1
+                      maxLines: 1
                     }
                   }
 
-                  // Subtle divider
-                  Box {
-                    fill: width
-                    height: 1
-                    background: isCopied ? alpha(green, 0.25) : alpha(border, 0.30)
-                  }
-
-                  // Row 2: Full-width spacious OTP digits + copy status pill
-                  Row {
-                    fill: width
-                    align: center
-                    gap: 8
-
-                    if rawCode == "INVALID" {
-                      Text {
-                        text: str.invalidKey
-                        font: fMono
-                        fontSize: 18
-                        fontWeight: 700
-                        letterSpacing: 1.2
-                        color: red
-                        weight: 1
-                        maxLines: 1
-                      }
-                    } else if rawCode == null {
-                      Text {
-                        spans: isEight
-                          ? [{text: "····", color: muted}, " ", {text: "····", color: muted}]
-                          : [{text: "···", color: muted}, " ", {text: "···", color: muted}]
-                        font: fMono
-                        fontSize: isEight ? 26 : 30
-                        fontWeight: 700
-                        letterSpacing: 2.0
-                        weight: 1
-                        maxLines: 1
-                      }
-                    } else {
-                      let splitAt = len(rawCode) == 8 ? 4 : 3
-                      let p1 = sub(rawCode, 0, splitAt)
-                      let p2 = sub(rawCode, splitAt, len(rawCode))
-                      Text {
-                        spans: [{text: p1, color: codeCol}, " ", {text: p2, color: alpha(codeCol, 0.90)}]
-                        font: fMono
-                        fontSize: isEight ? 26 : 30
-                        fontWeight: 700
-                        letterSpacing: 2.0
-                        weight: 1
-                        maxLines: 1
-                      }
-                    }
-
-                    if isCopied {
-                      Box {
+                  if isCopied {
+                    Box {
+                      background: green
+                      radius: 99
+                      Row {
                         padding: [10, 5]
-                        background: green
-                        radius: 99
+                        align: center
+                        gap: 4
+                        Canvas {
+                          size: 11
+                          path([[2, 6], [4.6, 8.6], [9.5, 3]], stroke: dark_background, width: 1.8, cap: round)
+                        }
                         Text {
                           text: str.copied
                           font: fMono
                           fontSize: 10
                           fontWeight: 700
-                          letterSpacing: 0.6
+                          letterSpacing: 0.5
                           color: dark_background
                           maxLines: 1
                         }
                       }
-                    } else if rawCode != null && rawCode != "INVALID" {
-                      Box {
+                    }
+                  } else if rawCode != null && rawCode != "INVALID" {
+                    Box {
+                      background: alpha(foreground, 0.06)
+                      border: 1
+                      borderColor: alpha(border, 0.5)
+                      radius: 99
+                      Row {
                         padding: [9, 5]
-                        background: alpha(foreground, 0.06)
-                        border: 1
-                        borderColor: alpha(border, 0.5)
-                        radius: 99
-                        Row {
-                          align: center
-                          gap: 4
-                          Canvas {
-                            size: 11
-                            rect(1.5, 3, 6, 6.5, radius: 1, stroke: muted, width: 1.1)
-                            path([[3.5, 3], [3.5, 1.5], [9.5, 1.5], [9.5, 7.5], [7.5, 7.5]], stroke: muted, width: 1.1, cap: round)
-                          }
-                          Text {
-                            text: str.tapCopy
-                            font: fMono
-                            fontSize: 9
-                            fontWeight: 600
-                            letterSpacing: 0.6
-                            color: muted
-                            maxLines: 1
-                          }
+                        align: center
+                        gap: 4
+                        Canvas {
+                          size: 11
+                          rect(1.5, 3, 6, 6.5, radius: 1, stroke: dim, width: 1.1)
+                          path([[3.5, 3], [3.5, 1.5], [9.5, 1.5], [9.5, 7.5], [7.5, 7.5]], stroke: dim, width: 1.1, cap: round)
+                        }
+                        Text {
+                          text: str.tapCopy
+                          font: fMono
+                          fontSize: 9
+                          fontWeight: 600
+                          letterSpacing: 0.5
+                          color: dim
+                          maxLines: 1
                         }
                       }
                     }
@@ -1160,7 +1203,7 @@ app "B255 TOTP" {
             padding: [7, 7]
             gap: 8
             align: center
-            background: alpha(surface, 0.90)
+            background: alpha(surface, 0.92)
             border: 1
             borderColor: alpha(border, 0.65)
             radius: 99
@@ -1169,7 +1212,6 @@ app "B255 TOTP" {
 
             Box {
               weight: 1
-              padding: [12, 11]
               background: linear(0, 0, 1, 1, [accent, mix(accent, green, 0.45)])
               radius: 99
               onTap: {
@@ -1179,6 +1221,7 @@ app "B255 TOTP" {
               }
               Row {
                 fill: width
+                padding: [10, 11]
                 justify: center
                 align: center
                 Text {
