@@ -13,7 +13,7 @@
 <br>
 
 [![Widgets](https://img.shields.io/badge/Widgets-516-141418?style=flat-square&logo=codeblocks&logoColor=33CCFF)](#catalog-endpoints)
-[![Apps](https://img.shields.io/badge/Mini--Apps-107-141418?style=flat-square&logo=android&logoColor=00FF99)](#catalog-endpoints)
+[![Apps](https://img.shields.io/badge/Mini--Apps-108-141418?style=flat-square&logo=android&logoColor=00FF99)](#catalog-endpoints)
 [![Faces](https://img.shields.io/badge/Full--Page_Faces-97-141418?style=flat-square&logo=iconify&logoColor=33CCFF)](#catalog-endpoints)
 [![Themes](https://img.shields.io/badge/Themes-493-141418?style=flat-square&logo=palette&logoColor=00FF99)](#catalog-endpoints)
 [![Panels](https://img.shields.io/badge/System_Panels-5-141418?style=flat-square&logo=window&logoColor=33CCFF)](#catalog-endpoints)
@@ -70,7 +70,7 @@ All Store tabs inside **B255 OS** read these root endpoints (plus localized over
 | Feed | File | Items | Purpose |
 |---|---|---:|---|
 | **Widgets** | [`index.json`](./index.json) | `516` | Home screen tiles, system monitors, utilities, tools |
-| **Mini-Apps** | [`apps.json`](./apps.json) | `107` | Standalone full-screen OWL apps (`OwlAppActivity`) |
+| **Mini-Apps** | [`apps.json`](./apps.json) | `108` | Standalone full-screen OWL apps (`OwlAppActivity`) |
 | **Faces** | [`faces.json`](./faces.json) | `97` | Multi-page full-screen launcher layouts |
 | **Themes** | [`themes.json`](./themes.json) | `493` | Color palettes applied across `style.toml` and OWL UI |
 | **Panels** | [`panels/`](./panels) | `5` | Custom drawers, keybars, and strips |
@@ -118,7 +118,7 @@ Every catalog entry in **B255 OS** is SHA-256 verified against its `.owl` source
 
 **B255 OS Store** — единый статический каталог модулей для Android-лаунчера **[B255 OS](https://github.com/bunker-255/b255-os)** на базе GitHub Pages:
 
-- **Состав каталога:** `516` виджетов (`index.json`), `107` мини-приложений (`apps.json`), `97` полноэкранных страниц (`faces.json`), `493` темы (`themes.json`) и `5` панелей (`panels/`).
+- **Состав каталога:** `516` виджетов (`index.json`), `108` мини-приложений (`apps.json`), `97` полноэкранных страниц (`faces.json`), `493` темы (`themes.json`) и `5` панелей (`panels/`).
 - **Безопасность и обновления:** каждый `.owl`-файл проверяется по **SHA-256** и списку системных команд перед установкой и обновлением прямо внутри лаунчера.
 - **Локализации:** полные зеркала каталогов для `en`, `ru`, `de`, `es`, `id`, `pt`, `tr`, `zh`.
 

@@ -1,0 +1,761 @@
+app "Ice Tower" {
+  // Classic 60fps tower climbing arcade: speed-boosted jumps, wall rebounds & combo chains in OWL Canvas.
+  meta {
+    owl: 29
+    description: "60fps Ice Tower arcade: momentum-powered super jumps, brick wall rebounds, icy crystal floors, combo meter & high score vault."
+    version: "1.0.0"
+    license: "MIT"
+    category: "games"
+  }
+
+  title: ""
+  statusBar: false
+  edge: true
+  fps: mode == "play" ? 60 : (modes.saver ? 15 : 30)
+
+  source modes = android.modes
+  source m = android.motion
+
+  icon: """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+    <defs>
+      <linearGradient id="towerBg" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#0F172A"/>
+        <stop offset="1" stop-color="#1E3A5F"/>
+      </linearGradient>
+      <linearGradient id="icePlat" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#E0F2FE"/>
+        <stop offset="0.4" stop-color="#38BDF8"/>
+        <stop offset="1" stop-color="#0284C7"/>
+      </linearGradient>
+      <linearGradient id="wallG" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#334155"/>
+        <stop offset="1" stop-color="#1E293B"/>
+      </linearGradient>
+    </defs>
+    <clipPath id="tile"><rect width="256" height="256" rx="56"/></clipPath>
+    <g clip-path="url(#tile)">
+      <rect width="256" height="256" fill="url(#towerBg)"/>
+      <rect x="0" y="0" width="28" height="256" fill="url(#wallG)"/>
+      <rect x="228" y="0" width="28" height="256" fill="url(#wallG)"/>
+      <path d="M0 42H28M0 84H28M0 126H28M0 168H28M0 210H28M228 42H256M228 84H256M228 126H256M228 168H256M228 210H256" stroke="#0F172A" stroke-width="4"/>
+      <rect x="52" y="182" width="152" height="24" rx="10" fill="url(#icePlat)" stroke="#0C4A6E" stroke-width="6"/>
+      <rect x="52" y="64" width="96" height="20" rx="8" fill="url(#icePlat)" stroke="#0C4A6E" stroke-width="5"/>
+      <circle cx="132" cy="134" r="34" fill="#38BDF8" fill-opacity="0.22"/>
+      <path d="M108 134 C108 112 156 112 156 134 V166 H108 Z" fill="#22C55E" stroke="#0F172A" stroke-width="7" stroke-linejoin="round"/>
+      <circle cx="132" cy="112" r="24" fill="#FDE68A" stroke="#0F172A" stroke-width="7"/>
+      <path d="M106 108 C106 80 158 80 158 108 Z" fill="#10B981" stroke="#0F172A" stroke-width="7" stroke-linejoin="round"/>
+      <circle cx="132" cy="80" r="8" fill="#E0F2FE" stroke="#0F172A" stroke-width="5"/>
+      <circle cx="124" cy="114" r="4" fill="#0F172A"/>
+      <circle cx="141" cy="114" r="4" fill="#0F172A"/>
+      <path d="M108 132 L80 144 L86 154 L110 142 Z" fill="#38BDF8" stroke="#0F172A" stroke-width="5"/>
+      <circle cx="70" cy="54" r="5" fill="#E0F2FE"/>
+      <circle cx="192" cy="108" r="6" fill="#BAE6FD"/>
+      <circle cx="84" cy="224" r="4" fill="#E0F2FE"/>
+    </g>
+    <rect x="4" y="4" width="248" height="248" rx="52" fill="none" stroke="#38BDF8" stroke-opacity="0.28" stroke-width="8"/>
+  </svg>"""
+
+  strings {
+    en {
+      title: "ICE TOWER"
+      subtitle: "WALL BOUNCE & COMBO CLIMB"
+      tiltHint: "Tilt or drag to run fast, bounce off walls!"
+      touchHint: "Drag finger to run fast, bounce off walls!"
+      tapStart: "TAP TO CLIMB"
+      gameOver: "TOWER FALL"
+      scoreLbl: "SCORE"
+      floorLbl: "TOP FLOOR"
+      bestLbl: "BEST"
+      newBest: "NEW!"
+      playAgain: "CLIMB AGAIN"
+      floorTag: n => "FLOOR ${n}"
+      bestShort: n => "BEST ${n}"
+      combos: ["GOOD!", "SWEET!", "GREAT!", "SUPER!", "WOW!", "AMAZING!", "EXTREME!", "GODLIKE!"]
+    }
+    ru {
+      title: "ICE TOWER"
+      subtitle: "ОТСКОКИ ОТ СТЕН И КОМБО"
+      tiltHint: "Наклоняйте или ведите пальцем — отскок от стен!"
+      touchHint: "Ведите пальцем для разгона — отскок от стен!"
+      tapStart: "НАЖМИТЕ ДЛЯ СТАРТА"
+      gameOver: "ПАДЕНИЕ С БАШНИ"
+      scoreLbl: "ОЧКИ"
+      floorLbl: "ВЫСШИЙ ЭТАЖ"
+      bestLbl: "РЕКОРД"
+      newBest: "НОВЫЙ!"
+      playAgain: "ИГРАТЬ СНОВА"
+      floorTag: n => "ЭТАЖ ${n}"
+      bestShort: n => "РЕКОРД ${n}"
+      combos: ["ХОРОШО!", "КРУТО!", "ОТЛИЧНО!", "СУПЕР!", "ВАУ!", "НЕВЕРОЯТНО!", "ЭКСТРИМ!", "ЛЕГЕНДА!"]
+    }
+    de {
+      title: "ICE TOWER"
+      subtitle: "WANDBANDEN & COMBO-AUFSTIEG"
+      tiltHint: "Neigen oder ziehen — von Wänden abprallen!"
+      touchHint: "Ziehen zum Rennen — von Wänden abprallen!"
+      tapStart: "TIPPEN ZUM KLETTERN"
+      gameOver: "ABGESTÜRZT"
+      scoreLbl: "PUNKTE"
+      floorLbl: "HÖCHSTE ETAGE"
+      bestLbl: "REKORD"
+      newBest: "NEU!"
+      playAgain: "NOCHMAL"
+      floorTag: n => "ETAGE ${n}"
+      bestShort: n => "REKORD ${n}"
+      combos: ["GUT!", "SAUBER!", "STARK!", "SUPER!", "WOW!", "WAHNSINN!", "EXTREM!", "GÖTTLICH!"]
+    }
+    es {
+      title: "ICE TOWER"
+      subtitle: "REBOTES EN PARED Y COMBOS"
+      tiltHint: "¡Inclina o desliza y rebota en las paredes!"
+      touchHint: "¡Desliza para correr y rebotar en paredes!"
+      tapStart: "TOCA PARA SUBIR"
+      gameOver: "CAÍDA DE LA TORRE"
+      scoreLbl: "PUNTOS"
+      floorLbl: "PISO MÁXIMO"
+      bestLbl: "RÉCORD"
+      newBest: "¡NUEVO!"
+      playAgain: "SUBIR DE NUEVO"
+      floorTag: n => "PISO ${n}"
+      bestShort: n => "RÉCORD ${n}"
+      combos: ["¡BIEN!", "¡GENIAL!", "¡GRANDE!", "¡SÚPER!", "¡GUAU!", "¡INCREÍBLE!", "¡EXTREMO!", "¡DIOS!"]
+    }
+    pt {
+      title: "ICE TOWER"
+      subtitle: "RICOCHETE NA PAREDE E COMBOS"
+      tiltHint: "Incline ou arraste — ricocheteie nas paredes!"
+      touchHint: "Arraste para correr — ricocheteie nas paredes!"
+      tapStart: "TOQUE PARA SUBIR"
+      gameOver: "QUEDA DA TORRE"
+      scoreLbl: "PONTOS"
+      floorLbl: "ANDAR MÁXIMO"
+      bestLbl: "RECORDE"
+      newBest: "NOVO!"
+      playAgain: "SUBIR DE NOVO"
+      floorTag: n => "ANDAR ${n}"
+      bestShort: n => "RECORDE ${n}"
+      combos: ["BOM!", "IRADO!", "ÓTIMO!", "SUPER!", "UAU!", "INCRÍVEL!", "EXTREMO!", "LENDÁRIO!"]
+    }
+    id {
+      title: "ICE TOWER"
+      subtitle: "PANTULAN DINDING & KOMBO"
+      tiltHint: "Miringkan atau geser — pantul di dinding!"
+      touchHint: "Geser cepat untuk melompat lebih tinggi!"
+      tapStart: "KETUK UNTUK MEMANJAT"
+      gameOver: "TERJATUH"
+      scoreLbl: "SKOR"
+      floorLbl: "LANTAI TERTINGGI"
+      bestLbl: "TERBAIK"
+      newBest: "BARU!"
+      playAgain: "PANJAT LAGI"
+      floorTag: n => "LANTAI ${n}"
+      bestShort: n => "TERBAIK ${n}"
+      combos: ["BAGUS!", "KEREN!", "HEBAT!", "SUPER!", "WOW!", "LUAR BIASA!", "EKSTREM!", "DEWA!"]
+    }
+    tr {
+      title: "ICE TOWER"
+      subtitle: "DUVAR SEKMESİ VE KOMBO"
+      tiltHint: "Eğ veya sürükle — duvarlardan sek!"
+      touchHint: "Hızlanmak için sürükle — duvardan sek!"
+      tapStart: "TIRMANMAK İÇİN DOKUN"
+      gameOver: "KULEDEN DÜŞTÜ"
+      scoreLbl: "SKOR"
+      floorLbl: "EN YÜKSEK KAT"
+      bestLbl: "REKOR"
+      newBest: "YENİ!"
+      playAgain: "TEKRAR TIRMAN"
+      floorTag: n => "KAT ${n}"
+      bestShort: n => "REKOR ${n}"
+      combos: ["İYİ!", "TATLI!", "HARİKA!", "SÜPER!", "VAY!", "MUHTEŞEM!", "EKSTREM!", "EFSANE!"]
+    }
+    zh {
+      title: "ICE TOWER"
+      subtitle: "冰塔弹墙连击攀登"
+      tiltHint: "倾斜或拖动加速，利用墙壁反弹更高!"
+      touchHint: "左右拖动加速冲刺，撞墙反弹跳更高!"
+      tapStart: "点击开始攀登"
+      gameOver: "坠落冰塔"
+      scoreLbl: "得分"
+      floorLbl: "最高楼层"
+      bestLbl: "最高分"
+      newBest: "新纪录!"
+      playAgain: "再来一局"
+      floorTag: n => "第 ${n} 层"
+      bestShort: n => "最高 ${n}"
+      combos: ["不错!", "漂亮!", "太棒了!", "超级!", "哇塞!", "惊人!", "极限!", "超神!"]
+    }
+  }
+
+  let W = screenWidth ?? 400
+  let H = screenHeight ?? 800
+  let TOP = max(screenTop ?? 0, 14)
+  let BOT = screenInset ?? 0
+  let wallW = 20
+  let floorStep = 82
+  let tilted = m.available == true
+
+  state mode = "ready"
+  state best = 0 persist
+  state score = 0
+  state maxFloor = 0
+  state lastFloor = 0
+  state combo = 0
+  state comboT = 0
+  state shoutText = ""
+  state shoutT = 0
+  state camTotal = 0
+  state isNewBest = false
+  state gt = 0
+  state px = 200
+  state py = 600
+  state vx = 0
+  state vy = 0
+  state facing = 1
+  state restX = 0
+  state touchOn = false
+  state touchX = 200
+  state spin = 0
+  state squash = 0
+  state shake = 0
+  state diedAt = 0
+  state plats = []
+  state sparks = []
+  state flakes = []
+  state topFloorSpawned = 0
+  state topFloorY = 600
+  state initDone = false
+
+  let zone = floor(maxFloor / 50) % 4
+
+  every frame {
+    let d = clamp(dt, 0, 0.05)
+    gt = gt + d
+
+    if !initDone {
+      let innerW = max(120, W - wallW * 2)
+      px = W / 2
+      py = H * 0.78 - 20
+      vy = -560
+      plats = range(11).map(i => {
+        fl: i,
+        w: i == 0 ? innerW : (96 + hash("iw-${i}") * 56),
+        x: i == 0 ? wallW : wallW + 10 + hash("ix-${i}") * max(20, innerW - (96 + hash("iw-${i}") * 56) - 20),
+        y: H * 0.78 - i * floorStep
+      })
+      topFloorSpawned = 10
+      topFloorY = H * 0.78 - 10 * floorStep
+      flakes = range(22).map(i => {
+        x: hash("fx-${i}"), y: hash("fy-${i}"), r: 1.5 + hash("fr-${i}") * 2.5, sp: 24 + hash("fs-${i}") * 36, ph: hash("fp-${i}") * 6.28
+      })
+      initDone = true
+    }
+
+    if squash > 0 { squash = max(0, squash - d * 6.0) }
+    if shake > 0 { shake = max(0, shake - d * 24) }
+    if spin > 0 { spin = max(0, spin - d * 740) }
+    if shoutT > 0 { shoutT = max(0, shoutT - d) }
+
+    // Snowflakes gently fall inside the tower
+    flakes = flakes.map(f => merge(f, {
+      y: (f.y + (f.sp * d) / max(300, H)) % 1.0,
+      x: (f.x + sin(gt * 1.4 + f.ph) * 0.03 * d + 1.0) % 1.0
+    }))
+
+    sparks = sparks
+      .map(s => merge(s, {x: s.x + s.vx * d, y: s.y + s.vy * d, vy: s.vy + 420 * d, life: s.life - d}))
+      .filter(s => s.life > 0)
+
+    if mode == "ready" {
+      vy = vy + 1500 * d
+      let ny = py + vy * d
+      if vy > 0 && ny >= H * 0.78 - 20 {
+        py = H * 0.78 - 20
+        vy = -560
+        squash = 1.0
+      } else {
+        py = ny
+      }
+      px = W / 2 + sin(gt * 2.4) * 14
+    } else if mode == "play" {
+      // Combo meter decays over time unless extended by another 2+ floor leap
+      if combo > 0 {
+        comboT = comboT - d
+        if comboT <= 0 {
+          combo = 0
+          comboT = 0
+        }
+      }
+
+      // Horizontal run acceleration + icy zone slip factor
+      let targetVx = touchOn
+        ? clamp((touchX - px) * 9.5, -520, 520)
+        : (tilted ? clamp((m.x - restX) * 3.6, -1, 1) * 540 : 0)
+      let accelRate = zone == 1 ? 0.015 : 0.0025
+      let steer = 1 - pow(accelRate, d)
+      vx = touchOn ? lerp(vx, targetVx, steer) : (tilted ? lerp(vx, targetVx, steer) : vx * pow(0.06, d))
+      if abs(vx) > 22 { facing = vx >= 0 ? 1 : -1 }
+
+      let nx = px + vx * d
+      // Wall bounce physics! Hitting brick walls rebounds horizontal momentum & adds sparks
+      if nx - 13 < wallW {
+        px = wallW + 13
+        if vx < -85 {
+          vx = min(540, abs(vx) * 1.15)
+          facing = 1
+          sparks = sparks + range(6).map(i => {x: wallW + 4, y: py + (random() - 0.5) * 18, vx: 60 + random() * 140, vy: (random() - 0.5) * 180, life: 0.35, r: 2.8, c: "#7DD3FC"})
+          haptic("light")
+        } else {
+          vx = max(0, vx)
+        }
+      } else if nx + 13 > W - wallW {
+        px = W - wallW - 13
+        if vx > 85 {
+          vx = -min(540, abs(vx) * 1.15)
+          facing = -1
+          sparks = sparks + range(6).map(i => {x: W - wallW - 4, y: py + (random() - 0.5) * 18, vx: -60 - random() * 140, vy: (random() - 0.5) * 180, life: 0.35, r: 2.8, c: "#7DD3FC"})
+          haptic("light")
+        } else {
+          vx = min(0, vx)
+        }
+      } else {
+        px = nx
+      }
+
+      // Gravity
+      vy = min(840, vy + 1520 * d)
+      let prevY = py
+      let ny = py + vy * d
+      py = ny
+
+      // Floor landing detection (higher horizontal speed -> super jump!)
+      let hitF = vy > 0
+        ? plats.find(p => prevY + 20 <= p.y + 10 && ny + 20 >= p.y - 2 && px + 11 >= p.x && px - 11 <= p.x + p.w)
+        : null
+
+      if hitF != null {
+        py = hitF.y - 20
+        squash = 1.0
+        let speedRatio = clamp(abs(vx) / 380, 0, 1)
+        let isSuper = speedRatio >= 0.62
+        vy = -(615 + speedRatio * 305)
+        if isSuper {
+          spin = 360
+          sparks = sparks + range(8).map(i => {x: px + (random() - 0.5) * 20, y: hitF.y, vx: (random() - 0.5) * 180, vy: -50 - random() * 120, life: 0.42, r: 3.2, c: i % 2 == 0 ? "#38BDF8" : "#FDE047"})
+        } else {
+          sparks = sparks + range(4).map(i => {x: px + (random() - 0.5) * 16, y: hitF.y, vx: (random() - 0.5) * 100, vy: -30 - random() * 60, life: 0.28, r: 2.4, c: "#E0F2FE"})
+        }
+
+        let jumped = hitF.fl - lastFloor
+        if jumped >= 2 {
+          let nextCombo = combo + jumped
+          combo = nextCombo
+          comboT = 2.8
+          let rankIdx = clamp(floor((nextCombo - 2) / 3), 0, len(str.combos) - 1)
+          shoutText = "${str.combos[rankIdx]} ×${nextCombo}"
+          shoutT = 1.4
+          score = score + jumped * 10 + nextCombo * 5
+          haptic()
+        } else {
+          if hitF.fl > maxFloor {
+            score = score + (hitF.fl - maxFloor) * 10
+          }
+          haptic("light")
+        }
+
+        if hitF.fl > maxFloor {
+          maxFloor = hitF.fl
+        }
+        if score > best {
+          best = score
+          isNewBest = true
+        }
+        lastFloor = hitF.fl
+      }
+
+      // Super-jump trail sparks in midair while flipping
+      if spin > 0 {
+        sparks = sparks + [{x: px + (random() - 0.5) * 8, y: py + 6, vx: -vx * 0.2, vy: 80, life: 0.28, r: 3.2, c: "#38BDF8"}]
+      }
+
+      // Tower auto-scroll upward once player reaches floor 5 + camera follow above 42%
+      let autoSpeed = maxFloor >= 5 ? min(135, 36 + floor(maxFloor / 25) * 14) : 0
+      let autoShift = autoSpeed * d
+      let followShift = py < H * 0.42 ? (H * 0.42 - py) : 0
+      let totalShift = max(autoShift, followShift)
+      if totalShift > 0 {
+        py = py + totalShift
+        camTotal = camTotal + totalShift
+        plats = plats.map(p => merge(p, {y: p.y + totalShift})).filter(p => p.y < H + 48)
+        sparks = sparks.map(s => merge(s, {y: s.y + totalShift}))
+        topFloorY = topFloorY + totalShift
+      }
+
+      // Spawn new floors above topFloorY
+      if topFloorY > -90 {
+        let nf = topFloorSpawned + 1
+        let nyP = topFloorY - floorStep
+        let innerW = max(120, W - wallW * 2)
+        let isMilestone = nf % 50 == 0
+        let pw = isMilestone ? innerW : clamp(148 - floor(nf / 45) * 10 - random() * 34, 72, innerW)
+        let pxNew = isMilestone ? wallW : wallW + 8 + random() * max(12, innerW - pw - 16)
+        plats = plats + [{fl: nf, x: pxNew, y: nyP, w: pw}]
+        topFloorSpawned = nf
+        topFloorY = nyP
+      }
+
+      // Fall below screen -> Game Over
+      if py > H + 36 {
+        mode = "over"
+        diedAt = gt
+        shake = 12
+        haptic("strong")
+      }
+    }
+  }
+
+  let shx = shake > 0 ? sin(gt * 72) * shake : 0
+  let shy = shake > 0 ? cos(gt * 61) * shake * 0.7 : 0
+
+  Box {
+    fill: true
+
+    Canvas {
+      fill: true
+      onPress: {
+        touchOn = true
+        touchX = x
+        if mode == "ready" {
+          restX = m.x ?? 0
+          mode = "play"
+          score = 0
+          maxFloor = 0
+          lastFloor = 0
+          combo = 0
+          comboT = 0
+          shoutText = ""
+          shoutT = 0
+          camTotal = 0
+          isNewBest = false
+          px = W / 2
+          py = H * 0.78 - 20
+          vx = 0
+          vy = -640
+          squash = 1.0
+          haptic("light")
+        }
+      }
+      onDrag: {
+        touchOn = true
+        touchX = x
+      }
+      onRelease: touchOn = false
+      onDragEnd: touchOn = false
+
+      // 1. Deep Castle / Ice Tower Interior Background by Zone
+      let bgTop = zone == 0 ? "#0B1120" : (zone == 1 ? "#082F49" : (zone == 2 ? "#1E1B4B" : "#270E14"))
+      let bgBot = zone == 0 ? "#1E293B" : (zone == 1 ? "#0E7490" : (zone == 2 ? "#3B0764" : "#450A0A"))
+      rect(0, 0, W, H, fill: linear(0, 0, 0, H, [bgTop, bgBot]))
+
+      // Subtle parallax background stone courses
+      let brickStep = 48
+      let bOff = camTotal % brickStep
+      for row in range(ceil(H / brickStep) + 2) {
+        let yy = row * brickStep + bOff
+        line(wallW, yy, W - wallW, yy, stroke: alpha("#94A3B8", 0.08), width: 1)
+      }
+
+      // Snowflakes
+      for f in flakes {
+        circle(wallW + f.x * (W - wallW * 2), f.y * H, f.r, fill: alpha("#E0F2FE", 0.45))
+      }
+
+      // 2. Platforms / Floors
+      for p in plats {
+        let px0 = p.x + shx
+        let py0 = p.y + shy
+        let isMile = p.fl > 0 && p.fl % 50 == 0
+        let fZone = floor(p.fl / 50) % 4
+        let cTop = isMile ? "#FEF08A" : (fZone == 0 ? "#86EFAC" : (fZone == 1 ? "#E0F2FE" : (fZone == 2 ? "#DDD6FE" : "#FDBA74")))
+        let cBot = isMile ? "#CA8A04" : (fZone == 0 ? "#16A34A" : (fZone == 1 ? "#0284C7" : (fZone == 2 ? "#7C3AED" : "#EA580C")))
+        let cEdge = isMile ? "#713F12" : (fZone == 0 ? "#14532D" : (fZone == 1 ? "#0C4A6E" : (fZone == 2 ? "#3B0764" : "#7C2D12")))
+
+        rect(px0 + 1, py0 + 3, p.w, 16, radius: 6, fill: alpha("#000000", 0.25))
+        rect(px0, py0, p.w, 15, radius: 6, fill: linear(px0, py0, px0, py0 + 15, [cTop, cBot]), stroke: cEdge, width: 1.8)
+        rect(px0 + 5, py0 + 2.5, max(4, p.w - 10), 4, radius: 2, fill: alpha("#FFFFFF", 0.55))
+
+        if p.fl > 0 && p.fl % 10 == 0 {
+          rect(px0 + p.w / 2 - 20, py0 + 1, 40, 13, radius: 4, fill: cEdge)
+          text("${p.fl}", px0 + p.w / 2, py0 + 7.5, size: 9, font: "mono", fontWeight: 800, align: center, color: "#FFFFFF")
+        }
+      }
+
+      // 3. Thick Brick Castle Walls on Left & Right
+      let wOff = camTotal % 36
+      rect(0, 0, wallW, H, fill: linear(0, 0, wallW, 0, ["#1E293B", "#475569"]))
+      rect(W - wallW, 0, wallW, H, fill: linear(W - wallW, 0, W, 0, ["#475569", "#1E293B"]))
+      for wy in range(ceil(H / 36) + 2) {
+        let yy = wy * 36 + wOff
+        line(0, yy, wallW, yy, stroke: "#0F172A", width: 2)
+        line(W - wallW, yy, W, yy, stroke: "#0F172A", width: 2)
+      }
+      line(wallW, 0, wallW, H, stroke: alpha("#7DD3FC", 0.45), width: 1.5)
+      line(W - wallW, 0, W - wallW, H, stroke: alpha("#7DD3FC", 0.45), width: 1.5)
+
+      // 4. Particles & Ice Sparks
+      for s in sparks {
+        circle(s.x + shx, s.y + shy, s.r, fill: alpha(s.c, clamp(s.life * 2.5, 0, 1)))
+      }
+
+      // 5. Cool Jumper Character (Beanie + Scarf)
+      let sqY = 1 - squash * 0.14
+      let sqX = 1 + squash * 0.14
+      translate(px + shx, py + shy) {
+        rotate(spin * facing, 0, 0) {
+          scale(sqX * facing, sqY, 0, 0) {
+            // Flowing cyan scarf tail
+            let scarfWave = sin(gt * 14) * 3
+            path([[-4, 2], [-18, 4 + scarfWave], [-15, 11 + scarfWave], [-2, 7]], closed: true, fill: "#38BDF8", stroke: "#0F172A", width: 1.7)
+            // Legs
+            line(-5, 11, -7, 20, stroke: "#0F172A", width: 3.2, cap: round)
+            line(5, 11, 7, 20, stroke: "#0F172A", width: 3.2, cap: round)
+            // Hoodie torso
+            rect(-9, 0, 18, 13, radius: 5, fill: "#22C55E", stroke: "#0F172A", width: 2.0)
+            // Head
+            circle(0, -8, 10.5, fill: "#FDE68A", stroke: "#0F172A", width: 2.0)
+            // Green beanie hat + ice pom-pom
+            arc(0, -10, 11, 265, 190, fill: "#10B981", stroke: "#0F172A", width: 2.0)
+            circle(-1, -21, 3.6, fill: "#E0F2FE", stroke: "#0F172A", width: 1.5)
+            // Eyes
+            circle(3.5, -8, 2.0, fill: "#0F172A")
+            circle(8.0, -8, 2.0, fill: "#0F172A")
+          }
+        }
+      }
+
+      // 6. Top HUD (Score, Floor, Combo Meter)
+      rect(0, 0, W, TOP + 56, fill: linear(0, 0, 0, TOP + 56, [alpha("#090D16", 0.78), alpha("#090D16", 0.0)]))
+      if mode == "play" {
+        text(fmtNum(score), wallW + 10, TOP + 20, size: 24, font: "mono", fontWeight: 900, align: start, color: "#FFFFFF")
+        text(str.floorTag(maxFloor), wallW + 10, TOP + 42, size: 11, font: "mono", fontWeight: 700, align: start, color: "#38BDF8")
+
+        if combo > 0 {
+          let fillPct = clamp(comboT / 2.8, 0, 1)
+          rect(W / 2 - 44, TOP + 14, 88, 10, radius: 5, fill: alpha("#FFFFFF", 0.16), stroke: alpha("#38BDF8", 0.6), width: 1.2)
+          rect(W / 2 - 42, TOP + 16, max(4, 84 * fillPct), 6, radius: 3, fill: linear(W / 2 - 42, 0, W / 2 + 42, 0, ["#38BDF8", "#FDE047"]))
+          text("COMBO ×${combo}", W / 2, TOP + 36, size: 11, font: "mono", fontWeight: 900, align: center, color: "#FDE047")
+        }
+      }
+
+      // Floating Combo Shout Banner
+      if shoutT > 0 && mode == "play" {
+        let sa = clamp(shoutT * 1.4, 0, 1)
+        let sy = TOP + 78 - (1.4 - shoutT) * 14
+        text(shoutText, W / 2 + 1.5, sy + 1.5, size: 22, font: "sans", fontWeight: 900, letterSpacing: 1.2, align: center, color: alpha("#000000", sa * 0.6))
+        text(shoutText, W / 2, sy, size: 22, font: "sans", fontWeight: 900, letterSpacing: 1.2, align: center, color: alpha("#FDE047", sa))
+      }
+
+      // 7. Ready Overlay inside Canvas
+      if mode == "ready" {
+        text(str.title, W / 2, TOP + 76, size: 34, font: "sans", fontWeight: 900, letterSpacing: 1.8, align: center, color: "#38BDF8")
+        text(str.subtitle, W / 2, TOP + 106, size: 11, font: "mono", fontWeight: 700, letterSpacing: 1.6, align: center, color: "#E0F2FE")
+
+        let pulse = 0.6 + 0.4 * sin(gt * 4.4)
+        text(str.tapStart, W / 2, H * 0.44, size: 15, font: "mono", fontWeight: 800, letterSpacing: 1.2, align: center, color: alpha("#FFFFFF", pulse))
+        text(tilted ? str.tiltHint : str.touchHint, W / 2, H * 0.44 + 26, size: 12, font: "sans", fontWeight: 600, align: center, color: "#94A3B8")
+        if best > 0 {
+          text(str.bestShort(fmtNum(best)), W / 2, H * 0.44 + 54, size: 12, font: "mono", fontWeight: 800, color: "#FDE047", align: center)
+        }
+      }
+    }
+
+    // Top-right close button
+    Box {
+      fill: width
+      padding: [14, TOP + 6, 14, 0]
+      Row {
+        fill: width
+        justify: end
+        Box {
+          size: 36
+          radius: 11 * corners
+          background: alpha("#0F172A", 0.50)
+          border: 1
+          borderColor: alpha("#FFFFFF", 0.24)
+          align: center
+          onTap: close()
+          Canvas {
+            size: 14
+            line(3, 3, 11, 11, stroke: "#FFFFFF", width: 2.0, cap: round)
+            line(11, 3, 3, 11, stroke: "#FFFFFF", width: 2.0, cap: round)
+          }
+        }
+      }
+    }
+
+    // Game Over Overlay Card
+    if mode == "over" {
+      Box {
+        fill: true
+        background: alpha("#060913", 0.58)
+        align: center
+        padding: [24, 24]
+        Column {
+          fill: width
+          align: center
+          gap: 16
+
+          Text {
+            text: str.gameOver
+            font: "sans"
+            fontSize: 28
+            fontWeight: 900
+            letterSpacing: 1.0
+            color: "#FFFFFF"
+            align: center
+          }
+
+          Column {
+            fill: width
+            padding: [20, 18]
+            gap: 12
+            background: "#131B2E"
+            border: 1.5
+            borderColor: alpha("#38BDF8", 0.45)
+            radius: 18 * corners
+
+            Row {
+              fill: width
+              align: center
+              Text {
+                text: str.scoreLbl
+                font: "mono"
+                fontSize: 12
+                fontWeight: 700
+                letterSpacing: 1.0
+                color: "#94A3B8"
+                weight: 1
+              }
+              Text {
+                text: fmtNum(score)
+                font: "mono"
+                fontSize: 28
+                fontWeight: 900
+                color: "#FFFFFF"
+                maxLines: 1
+              }
+            }
+
+            Box { fill: width; height: 1; background: alpha("#38BDF8", 0.20) }
+
+            Row {
+              fill: width
+              align: center
+              Text {
+                text: str.floorLbl
+                font: "mono"
+                fontSize: 12
+                fontWeight: 700
+                letterSpacing: 1.0
+                color: "#94A3B8"
+                weight: 1
+              }
+              Text {
+                text: "${maxFloor}"
+                font: "mono"
+                fontSize: 22
+                fontWeight: 800
+                color: "#38BDF8"
+                maxLines: 1
+              }
+            }
+
+            Box { fill: width; height: 1; background: alpha("#38BDF8", 0.20) }
+
+            Row {
+              fill: width
+              align: center
+              gap: 8
+              Text {
+                text: str.bestLbl
+                font: "mono"
+                fontSize: 12
+                fontWeight: 700
+                letterSpacing: 1.0
+                color: "#94A3B8"
+                weight: 1
+              }
+              if isNewBest {
+                Box {
+                  background: "#EF4444"
+                  radius: 5
+                  Row {
+                    padding: [6, 3]
+                    Text {
+                      text: str.newBest
+                      font: "mono"
+                      fontSize: 10
+                      fontWeight: 800
+                      color: "#FFFFFF"
+                      maxLines: 1
+                    }
+                  }
+                }
+              }
+              Text {
+                text: fmtNum(best)
+                font: "mono"
+                fontSize: 24
+                fontWeight: 800
+                color: "#FDE047"
+                maxLines: 1
+              }
+            }
+          }
+
+          Box {
+            background: linear(0, 0, 1, 1, ["#38BDF8", "#0EA5E9"])
+            radius: 99
+            onTap: {
+              if gt - diedAt >= 0.35 {
+                restX = m.x ?? 0
+                mode = "ready"
+                score = 0
+                maxFloor = 0
+                lastFloor = 0
+                combo = 0
+                comboT = 0
+                shoutText = ""
+                shoutT = 0
+                camTotal = 0
+                isNewBest = false
+                spin = 0
+                sparks = []
+                initDone = false
+                haptic("light")
+              }
+            }
+            Row {
+              padding: [28, 14]
+              align: center
+              justify: center
+              gap: 8
+              Canvas {
+                size: 16
+                path([[4, 3], [14, 8], [4, 13]], closed: true, fill: "#082F49")
+              }
+              Text {
+                text: str.playAgain
+                font: "sans"
+                fontSize: 15
+                fontWeight: 800
+                letterSpacing: 0.8
+                color: "#082F49"
+                maxLines: 1
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
