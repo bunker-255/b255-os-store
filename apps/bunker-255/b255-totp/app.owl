@@ -1,0 +1,535 @@
+app "B255 TOTP" {
+  // Offline RFC 6238 TOTP 2FA authenticator for B255 OS.
+  meta {
+    owl: 29
+    description: "Offline 2FA TOTP authenticator: generate 6- and 8-digit codes every 30s, import otpauth:// URIs or Base32 secrets, search keys and tap to copy."
+    version: "1.0.0"
+    license: "MIT"
+    category: "system"
+  }
+
+  title: mode == "add" ? str.addTitle : ""
+  back: mode != "list"
+  onBack: { mode = "list"; formErr = "" }
+  edge: true
+
+  icon: """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+    <defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#24283B"/>
+        <stop offset="1" stop-color="#16161E"/>
+      </linearGradient>
+      <linearGradient id="neon" x1="0.15" y1="0.15" x2="0.85" y2="0.85">
+        <stop offset="0" stop-color="#33CCFF"/>
+        <stop offset="1" stop-color="#00FF99"/>
+      </linearGradient>
+    </defs>
+    <rect width="256" height="256" rx="56" fill="url(#bg)"/>
+    <path d="M128 42 L198 68 V126 C198 172 168 202 128 218 C88 202 58 172 58 126 V68 Z" fill="#1A1B26" stroke="url(#neon)" stroke-width="10" stroke-linejoin="round"/>
+    <path d="M104 114 V98 A24 24 0 0 1 152 98 V114" fill="none" stroke="#C0CAF5" stroke-width="12" stroke-linecap="round"/>
+    <rect x="88" y="114" width="80" height="58" rx="12" fill="url(#neon)"/>
+    <circle cx="112" cy="143" r="6" fill="#16161E"/>
+    <circle cx="128" cy="143" r="6" fill="#16161E"/>
+    <circle cx="144" cy="143" r="6" fill="#16161E"/>
+  </svg>"""
+
+  strings {
+    en {
+      addBtn: "+ add"
+      pasteBtn: "paste"
+      addTitle: "Add 2FA Key"
+      emptyTitle: "No 2FA accounts yet"
+      emptySub: "Add an otpauth:// link, a Base32 secret key, or test with a demo token. Codes stay locally on your device."
+      addDemo: "add demo key"
+      searchPh: "search issuer or account…"
+      pasteOtp: "paste otpauth:// or Base32"
+      issuerLbl: "Service / Issuer"
+      issuerPh: "GitHub, Binance, Google…"
+      labelLbl: "Account (optional)"
+      labelPh: "user@domain.com"
+      secretLbl: "Base32 Secret Key"
+      secretPh: "JBSWY3DPEHPK3PXP"
+      digitsLbl: "Code length"
+      saveBtn: "save key"
+      cancelBtn: "cancel"
+      errSecret: "Enter a valid Base32 secret (min 8 chars A-Z, 2-7)"
+      errUri: "Clipboard doesn't contain a valid secret or otpauth:// link"
+      copied: "COPIED"
+      tapCopy: "tap to copy"
+      delBtn: "remove"
+      delConfirm: "confirm"
+      linuxWarn: "Install Linux in Settings → Linux to compute HMAC-SHA1 TOTP codes."
+      invalidKey: "INVALID KEY"
+      keysCount: n => "${n} keys"
+      secLeft: s => "${s}s"
+    }
+    ru {
+      addBtn: "+ добавить"
+      pasteBtn: "вставить"
+      addTitle: "Добавить 2FA-ключ"
+      emptyTitle: "Нет сохранённых ключей"
+      emptySub: "Вставьте ссылку otpauth://, Base32-секрет или добавьте тестовый ключ. Все секреты хранятся локально на устройстве."
+      addDemo: "тестовый ключ"
+      searchPh: "поиск сервиса или аккаунта…"
+      pasteOtp: "вставить из буфера (otpauth / Base32)"
+      issuerLbl: "Сервис"
+      issuerPh: "GitHub, Telegram, Binance…"
+      labelLbl: "Аккаунт (необязательно)"
+      labelPh: "name@example.com"
+      secretLbl: "Секретный ключ (Base32)"
+      secretPh: "JBSWY3DPEHPK3PXP"
+      digitsLbl: "Длина кода"
+      saveBtn: "сохранить"
+      cancelBtn: "отмена"
+      errSecret: "Введите корректный Base32-ключ (минимум 8 символов A–Z, 2–7)"
+      errUri: "В буфере не найден Base32-ключ или ссылка otpauth://"
+      copied: "СКОПИРОВАНО"
+      tapCopy: "нажмите, чтобы скопировать"
+      delBtn: "удалить"
+      delConfirm: "подтвердить"
+      linuxWarn: "Для генерации кодов HMAC-SHA1 установите Linux в Настройках → Linux."
+      invalidKey: "НЕВЕРНЫЙ КЛЮЧ"
+      keysCount: n => "ключей: ${n}"
+      secLeft: s => "${s}с"
+    }
+  }
+
+  state accounts = [] persist
+  state mode = "list"
+  state q = ""
+  state clipBuf = ""
+  state fIssuer = ""
+  state fLabel = ""
+  state fSecret = ""
+  state fDigits = 6
+  state formErr = ""
+  state copiedId = ""
+  state copiedAt = 0
+  state confirmDel = ""
+
+  source now = clock every 1s
+  let slot = floor(now / 30)
+  let rem = 30 - floor(now % 30)
+  let timerColor = rem <= 5 ? red : (rem <= 10 ? yellow : accent)
+  let accountsJson = toJson(accounts)
+
+  source codes = cmd(len(accounts) > 0 ? "python3 -c 'import sys,json,base64,hmac,hashlib,struct\nslot=int(sys.argv[1])\naccs=json.loads(sys.argv[2])\nout={}\nfor a in accs:\n  s=\"\".join(c for c in (a.get(\"secret\") or \"\").upper() if c.isalnum())\n  d=int(a.get(\"digits\") or 6)\n  try:\n    s+=\"=\"*((-len(s))%8)\n    k=base64.b32decode(s)\n    h=hmac.new(k,struct.pack(\">Q\",slot),hashlib.sha1).digest()\n    o=h[-1]&0xf\n    c=(struct.unpack(\">I\",h[o:o+4])[0]&0x7fffffff)%(10**d)\n    out[a[\"id\"]]=str(c).zfill(d)\n  except Exception:\n    out[a[\"id\"]]=\"INVALID\"\nprint(json.dumps(out))' ${sh(slot)} ${sh(accountsJson)}" : "printf '{}'") every 15s json timeout 10s optional
+
+  let query = lower(trim(q))
+  let shown = query == "" ? accounts : accounts.filter(a => contains(lower(a.issuer), query) || contains(lower(a.label), query))
+
+  if mode == "add" {
+    Column {
+      scroll: true
+      padding: [16, 12, 16, 12]
+      gap: 12
+
+      Box {
+        fill: width
+        padding: [12, 10]
+        background: alpha(accent, 0.12)
+        border: 1
+        borderColor: accent
+        radius: 8 * corners
+        onTap: {
+          clipBuf = paste()
+          let raw = trim(clipBuf)
+          clipBuf = ""
+          if startsWith(lower(raw), "otpauth://") {
+            let secM = match(raw, "[?&]secret=([^&\\s]+)")
+            let issM = match(raw, "[?&]issuer=([^&\\s]+)")
+            let digM = match(raw, "[?&]digits=([68])")
+            let lblM = match(raw, "otpauth://[^/]+/([^?]+)")
+            let cleanLbl = lblM != null ? replace(replace(replace(lblM[0], "%3A", ":"), "%20", " "), "%40", "@") : ""
+            let parts = contains(cleanLbl, ":") ? split(cleanLbl, ":") : [cleanLbl, ""]
+            let rawIss = issM != null ? replace(issM[0], "%20", " ") : trim(parts[0])
+            let rawAcc = contains(cleanLbl, ":") ? trim(parts[1]) : ""
+            fSecret = secM != null ? upper(replace(secM[0], " ", "")) : ""
+            fIssuer = rawIss != "" ? rawIss : "2FA"
+            fLabel = rawAcc
+            fDigits = digM != null && digM[0] == "8" ? 8 : 6
+            formErr = fSecret == "" ? str.errUri : ""
+          } else {
+            let cleaned = upper(replace(replace(raw, " ", ""), "-", ""))
+            if len(cleaned) >= 8 {
+              fSecret = cleaned
+              formErr = ""
+            } else {
+              formErr = str.errUri
+            }
+          }
+          haptic()
+        }
+        Row {
+          align: center
+          justify: center
+          fill: width
+          Text { text: str.pasteOtp; color: accent; bold: true; style: small }
+        }
+      }
+
+      Column {
+        gap: 4
+        Text { text: str.issuerLbl; style: small; color: muted }
+        Box {
+          fill: width
+          padding: [12, 10]
+          background: surface
+          border: 1
+          borderColor: border
+          radius: 8 * corners
+          Input { text: fIssuer; placeholder: str.issuerPh; underline: false; onChange: fIssuer = value }
+        }
+      }
+
+      Column {
+        gap: 4
+        Text { text: str.labelLbl; style: small; color: muted }
+        Box {
+          fill: width
+          padding: [12, 10]
+          background: surface
+          border: 1
+          borderColor: border
+          radius: 8 * corners
+          Input { text: fLabel; placeholder: str.labelPh; underline: false; onChange: fLabel = value }
+        }
+      }
+
+      Column {
+        gap: 4
+        Text { text: str.secretLbl; style: small; color: muted }
+        Box {
+          fill: width
+          padding: [12, 10]
+          background: surface
+          border: 1
+          borderColor: border
+          radius: 8 * corners
+          Input { text: fSecret; placeholder: str.secretPh; font: mono; underline: false; onChange: { fSecret = upper(replace(value, " ", "")); formErr = "" } }
+        }
+      }
+
+      Column {
+        gap: 6
+        Text { text: str.digitsLbl; style: small; color: muted }
+        Row {
+          gap: 8
+          Box {
+            weight: 1
+            padding: [12, 10]
+            background: fDigits == 6 ? alpha(accent, 0.2) : surface
+            border: 1
+            borderColor: fDigits == 6 ? accent : border
+            radius: 8 * corners
+            onTap: { fDigits = 6; haptic() }
+            Row {
+              fill: width
+              justify: center
+              Text { text: "6 digits"; color: fDigits == 6 ? accent : foreground; bold: fDigits == 6 }
+            }
+          }
+          Box {
+            weight: 1
+            padding: [12, 10]
+            background: fDigits == 8 ? alpha(accent, 0.2) : surface
+            border: 1
+            borderColor: fDigits == 8 ? accent : border
+            radius: 8 * corners
+            onTap: { fDigits = 8; haptic() }
+            Row {
+              fill: width
+              justify: center
+              Text { text: "8 digits"; color: fDigits == 8 ? accent : foreground; bold: fDigits == 8 }
+            }
+          }
+        }
+      }
+
+      if formErr != "" {
+        Text { text: formErr; color: red; style: small }
+      }
+
+      Row {
+        gap: 10
+        padding: [0, 6, 0, 0]
+        Box {
+          weight: 1
+          padding: [12, 12]
+          background: surface
+          border: 1
+          borderColor: border
+          radius: 8 * corners
+          onTap: { mode = "list"; formErr = "" }
+          Row {
+            fill: width
+            justify: center
+            Text { text: str.cancelBtn; color: muted }
+          }
+        }
+        Box {
+          weight: 1
+          padding: [12, 12]
+          background: accent
+          radius: 8 * corners
+          onTap: {
+            let cleanSec = upper(replace(replace(trim(fSecret), " ", ""), "-", ""))
+            if len(cleanSec) < 8 || match(cleanSec, "^[A-Z2-7]+=*$") == null {
+              formErr = str.errSecret
+            } else {
+              let iss = trim(fIssuer) != "" ? trim(fIssuer) : "2FA"
+              let lbl = trim(fLabel)
+              let id = "${now}-${random(100000, 999999)}"
+              accounts = [{id: id, issuer: iss, label: lbl, secret: cleanSec, digits: fDigits}] + accounts
+              fIssuer = ""; fLabel = ""; fSecret = ""; fDigits = 6; formErr = ""
+              mode = "list"
+              haptic()
+            }
+          }
+          Row {
+            fill: width
+            justify: center
+            Text { text: str.saveBtn; color: background; bold: true }
+          }
+        }
+      }
+
+      Spacer { height: screenInset }
+    }
+  } else {
+    Column {
+      fill: true
+      padding: [16, 12, 16, 0]
+      gap: 10
+
+      Row {
+        fill: width
+        align: center
+        gap: 8
+        Column {
+          weight: 1
+          gap: 2
+          Text { text: "B255 TOTP"; style: title; bold: true }
+          Text { text: str.keysCount(len(accounts)); style: small; color: muted }
+        }
+        Box {
+          padding: [10, 7]
+          background: surface
+          border: 1
+          borderColor: border
+          radius: 6 * corners
+          onTap: {
+            clipBuf = paste()
+            let raw = trim(clipBuf)
+            clipBuf = ""
+            if startsWith(lower(raw), "otpauth://") {
+              let secM = match(raw, "[?&]secret=([^&\\s]+)")
+              let issM = match(raw, "[?&]issuer=([^&\\s]+)")
+              let digM = match(raw, "[?&]digits=([68])")
+              let lblM = match(raw, "otpauth://[^/]+/([^?]+)")
+              let cleanLbl = lblM != null ? replace(replace(replace(lblM[0], "%3A", ":"), "%20", " "), "%40", "@") : ""
+              let parts = contains(cleanLbl, ":") ? split(cleanLbl, ":") : [cleanLbl, ""]
+              let rawIss = issM != null ? replace(issM[0], "%20", " ") : trim(parts[0])
+              let rawAcc = contains(cleanLbl, ":") ? trim(parts[1]) : ""
+              fSecret = secM != null ? upper(replace(secM[0], " ", "")) : ""
+              fIssuer = rawIss != "" ? rawIss : "2FA"
+              fLabel = rawAcc
+              fDigits = digM != null && digM[0] == "8" ? 8 : 6
+              formErr = fSecret == "" ? str.errUri : ""
+            } else {
+              fSecret = upper(replace(replace(raw, " ", ""), "-", ""))
+              fIssuer = ""
+              fLabel = ""
+              fDigits = 6
+              formErr = ""
+            }
+            mode = "add"
+            haptic()
+          }
+          Text { text: str.pasteBtn; style: small; color: foreground }
+        }
+        Box {
+          padding: [10, 7]
+          background: alpha(accent, 0.18)
+          border: 1
+          borderColor: accent
+          radius: 6 * corners
+          onTap: {
+            fIssuer = ""; fLabel = ""; fSecret = ""; fDigits = 6; formErr = ""
+            mode = "add"
+            haptic()
+          }
+          Text { text: str.addBtn; style: small; color: accent; bold: true }
+        }
+        Box {
+          padding: [10, 7]
+          background: surface
+          border: 1
+          borderColor: border
+          radius: 6 * corners
+          onTap: close()
+          Text { text: "×"; style: small; color: muted }
+        }
+      }
+
+      if len(accounts) > 0 {
+        Row {
+          fill: width
+          align: center
+          gap: 10
+          Box {
+            weight: 1
+            Progress { value: rem; max: 30; color: timerColor; track: surface; height: 6 }
+          }
+          Text { text: str.secLeft(rem); font: mono; style: small; color: timerColor; bold: true }
+        }
+      }
+
+      if len(accounts) > 3 {
+        Box {
+          fill: width
+          padding: [12, 8]
+          background: surface
+          border: 1
+          borderColor: border
+          radius: 8 * corners
+          Input { text: q; placeholder: str.searchPh; underline: false; onChange: q = value }
+        }
+      }
+
+      if len(accounts) > 0 && codes == null {
+        Box {
+          fill: width
+          padding: [12, 10]
+          background: alpha(yellow, 0.12)
+          border: 1
+          borderColor: yellow
+          radius: 8 * corners
+          Text { text: str.linuxWarn; style: small; color: yellow }
+        }
+      }
+
+      if len(accounts) == 0 {
+        Column {
+          weight: 1
+          fill: width
+          align: center
+          justify: center
+          gap: 14
+          padding: [12, 24]
+          Text { text: str.emptyTitle; style: title; align: center }
+          Text { text: str.emptySub; style: small; color: muted; align: center }
+          Row {
+            gap: 10
+            Box {
+              padding: [14, 10]
+              background: accent
+              radius: 8 * corners
+              onTap: { fIssuer = ""; fLabel = ""; fSecret = ""; fDigits = 6; formErr = ""; mode = "add"; haptic() }
+              Text { text: str.addBtn; color: background; bold: true }
+            }
+            Box {
+              padding: [14, 10]
+              background: surface
+              border: 1
+              borderColor: border
+              radius: 8 * corners
+              onTap: {
+                let id = "${now}-${random(100000, 999999)}"
+                accounts = [{id: id, issuer: "B255 Demo", label: "demo@b255.os", secret: "JBSWY3DPEHPK3PXP", digits: 6}] + accounts
+                haptic()
+              }
+              Text { text: str.addDemo; color: foreground }
+            }
+          }
+        }
+      } else {
+        Column {
+          scroll: true
+          weight: 1
+          gap: 8
+          for acc, idx in shown key acc.id {
+            let rawCode = codes != null ? get(codes, acc.id, null) : null
+            let formatted = rawCode == null ? "··· ···" : (rawCode == "INVALID" ? str.invalidKey : (len(rawCode) == 6 ? "${sub(rawCode, 0, 3)} ${sub(rawCode, 3, 6)}" : (len(rawCode) == 8 ? "${sub(rawCode, 0, 4)} ${sub(rawCode, 4, 8)}" : rawCode)))
+            let isCopied = copiedId == acc.id && now - copiedAt <= 3
+            Box {
+              fill: width
+              padding: [14, 12]
+              background: surface
+              border: 1
+              borderColor: isCopied ? green : border
+              radius: 10 * corners
+              onTap: {
+                if rawCode != null && rawCode != "INVALID" {
+                  copy(rawCode)
+                  copiedId = acc.id
+                  copiedAt = now
+                  confirmDel = ""
+                  haptic()
+                }
+              }
+              Column {
+                fill: width
+                gap: 6
+                Row {
+                  fill: width
+                  align: center
+                  gap: 8
+                  Column {
+                    weight: 1
+                    gap: 1
+                    Text { text: acc.issuer; bold: true; color: foreground; maxLines: 1 }
+                    if acc.label != "" {
+                      Text { text: acc.label; style: small; color: muted; maxLines: 1 }
+                    }
+                  }
+                  Box {
+                    padding: [8, 4]
+                    background: confirmDel == acc.id ? alpha(red, 0.2) : transparent
+                    border: confirmDel == acc.id ? 1 : 0
+                    borderColor: red
+                    radius: 4 * corners
+                    onTap: {
+                      if confirmDel == acc.id {
+                        accounts = accounts.filter(x => x.id != acc.id)
+                        confirmDel = ""
+                        haptic()
+                      } else {
+                        confirmDel = acc.id
+                      }
+                    }
+                    Text {
+                      text: confirmDel == acc.id ? str.delConfirm : str.delBtn
+                      style: small
+                      color: confirmDel == acc.id ? red : muted
+                    }
+                  }
+                }
+                Row {
+                  fill: width
+                  align: center
+                  gap: 10
+                  Text {
+                    text: formatted
+                    font: mono
+                    fontSize: 30
+                    bold: true
+                    letterSpacing: 2
+                    color: rawCode == "INVALID" ? red : (isCopied ? green : accent)
+                    weight: 1
+                  }
+                  Text {
+                    text: isCopied ? str.copied : str.tapCopy
+                    style: small
+                    color: isCopied ? green : muted
+                  }
+                }
+              }
+            }
+          }
+          Spacer { height: screenInset }
+        }
+      }
+    }
+  }
+}
