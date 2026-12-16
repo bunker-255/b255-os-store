@@ -1,0 +1,625 @@
+app "Flappy Bird" {
+  // Classic 60fps arcade Flappy Bird crafted natively in OWL Canvas.
+  meta {
+    owl: 29
+    description: "60fps Flappy Bird arcade: instant tap-to-flap physics, dynamic day/sunset/night sky, parallax skyline, medals & high score vault."
+    version: "1.0.0"
+    license: "MIT"
+    category: "games"
+  }
+
+  title: ""
+  statusBar: false
+  edge: true
+  fps: mode == "play" || mode == "dying" ? 60 : (modes.saver ? 15 : 30)
+
+  source modes = android.modes
+
+  icon: """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+    <defs>
+      <linearGradient id="skyBg" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#0EA5E9"/>
+        <stop offset="1" stop-color="#38BDF8"/>
+      </linearGradient>
+      <linearGradient id="pipeG" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#4ADE80"/>
+        <stop offset="0.35" stop-color="#22C55E"/>
+        <stop offset="1" stop-color="#15803D"/>
+      </linearGradient>
+      <linearGradient id="birdG" x1="0.2" y1="0" x2="0.8" y2="1">
+        <stop offset="0" stop-color="#FDE047"/>
+        <stop offset="1" stop-color="#F59E0B"/>
+      </linearGradient>
+    </defs>
+    <clipPath id="tile"><rect width="256" height="256" rx="56"/></clipPath>
+    <g clip-path="url(#tile)">
+      <rect width="256" height="256" fill="url(#skyBg)"/>
+      <circle cx="58" cy="64" r="24" fill="#FFFFFF" fill-opacity="0.35"/>
+      <circle cx="82" cy="68" r="18" fill="#FFFFFF" fill-opacity="0.35"/>
+      <rect x="176" y="0" width="44" height="72" fill="url(#pipeG)"/>
+      <rect x="170" y="64" width="56" height="18" rx="4" fill="url(#pipeG)"/>
+      <rect x="176" y="182" width="44" height="74" fill="url(#pipeG)"/>
+      <rect x="170" y="170" width="56" height="18" rx="4" fill="url(#pipeG)"/>
+      <rect y="218" width="256" height="38" fill="#22C55E"/>
+      <rect y="230" width="256" height="26" fill="#D9B978"/>
+      <circle cx="114" cy="126" r="46" fill="url(#birdG)" stroke="#1E293B" stroke-width="8"/>
+      <ellipse cx="94" cy="134" rx="22" ry="14" transform="rotate(-12 94 134)" fill="#FEF9C3" stroke="#1E293B" stroke-width="6"/>
+      <circle cx="132" cy="112" r="16" fill="#FFFFFF" stroke="#1E293B" stroke-width="6"/>
+      <circle cx="137" cy="112" r="6" fill="#0F172A"/>
+      <circle cx="139" cy="109" r="2.2" fill="#FFFFFF"/>
+      <path d="M148 122 H182 Q190 128 182 134 H148 Z" fill="#F97316" stroke="#1E293B" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M148 134 H176 Q182 140 174 144 H148 Z" fill="#EA580C" stroke="#1E293B" stroke-width="6" stroke-linejoin="round"/>
+    </g>
+    <rect x="4" y="4" width="248" height="248" rx="52" fill="none" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="8"/>
+  </svg>"""
+
+  strings {
+    en {
+      getReady: "GET READY"
+      tapFly: "TAP ANYWHERE TO FLAP"
+      gameOver: "GAME OVER"
+      scoreLbl: "SCORE"
+      bestLbl: "BEST"
+      newBest: "NEW!"
+      medalLbl: "MEDAL"
+      playAgain: "PLAY AGAIN"
+      bestShort: n => "BEST ${n}"
+    }
+    ru {
+      getReady: "ПРИГОТОВЬТЕСЬ"
+      tapFly: "НАЖМИТЕ ДЛЯ ВЗМАХА"
+      gameOver: "ИГРА ОКОНЧЕНА"
+      scoreLbl: "СЧЁТ"
+      bestLbl: "РЕКОРД"
+      newBest: "НОВЫЙ!"
+      medalLbl: "МЕДАЛЬ"
+      playAgain: "ИГРАТЬ СНОВА"
+      bestShort: n => "РЕКОРД ${n}"
+    }
+    de {
+      getReady: "MACH DICH BEREIT"
+      tapFly: "TIPPEN ZUM FLIEGEN"
+      gameOver: "SPIEL VORBEI"
+      scoreLbl: "PUNKTE"
+      bestLbl: "REKORD"
+      newBest: "NEU!"
+      medalLbl: "MEDAILLE"
+      playAgain: "NOCHMAL"
+      bestShort: n => "REKORD ${n}"
+    }
+    es {
+      getReady: "PREPÁRATE"
+      tapFly: "TOCA PARA VOLAR"
+      gameOver: "FIN DEL JUEGO"
+      scoreLbl: "PUNTOS"
+      bestLbl: "RÉCORD"
+      newBest: "¡NUEVO!"
+      medalLbl: "MEDALLA"
+      playAgain: "OTRA VEZ"
+      bestShort: n => "RÉCORD ${n}"
+    }
+    pt {
+      getReady: "PREPARE-SE"
+      tapFly: "TOQUE PARA VOAR"
+      gameOver: "FIM DE JOGO"
+      scoreLbl: "PONTOS"
+      bestLbl: "RECORDE"
+      newBest: "NOVO!"
+      medalLbl: "MEDALHA"
+      playAgain: "JOGAR DE NOVO"
+      bestShort: n => "RECORDE ${n}"
+    }
+    id {
+      getReady: "BERSIAP"
+      tapFly: "KETUK UNTUK TERBANG"
+      gameOver: "PERMAINAN SELESAI"
+      scoreLbl: "SKOR"
+      bestLbl: "TERBAIK"
+      newBest: "BARU!"
+      medalLbl: "MEDALI"
+      playAgain: "MAIN LAGI"
+      bestShort: n => "TERBAIK ${n}"
+    }
+    tr {
+      getReady: "HAZIRLAN"
+      tapFly: "UÇMAK İÇİN DOKUN"
+      gameOver: "OYUN BİTTİ"
+      scoreLbl: "SKOR"
+      bestLbl: "REKOR"
+      newBest: "YENİ!"
+      medalLbl: "MADALYA"
+      playAgain: "TEKRAR OYNA"
+      bestShort: n => "REKOR ${n}"
+    }
+    zh {
+      getReady: "准备起飞"
+      tapFly: "点击屏幕振翅"
+      gameOver: "游戏结束"
+      scoreLbl: "得分"
+      bestLbl: "最高分"
+      newBest: "新纪录!"
+      medalLbl: "奖牌"
+      playAgain: "再来一局"
+      bestShort: n => "最高 ${n}"
+    }
+  }
+
+  let W = screenWidth ?? 400
+  let H = screenHeight ?? 800
+  let TOP = max(screenTop ?? 0, 14)
+  let BOT = screenInset ?? 0
+  let groundH = 74 + BOT
+  let groundY = H - groundH
+  let birdX = clamp(W * 0.28, 76, 130)
+  let birdR = 13.5
+  let pipeW = 58
+  let pipeSpacing = 224
+
+  state mode = "ready"
+  state best = 0 persist
+  state score = 0
+  state isNewBest = false
+  state gt = 0
+  state by = 340
+  state vy = 0
+  state wingT = 0
+  state scrollX = 0
+  state flash = 0
+  state shake = 0
+  state diedAt = 0
+  state pipes = []
+  state puffs = []
+  state stars = []
+  state initDone = false
+
+  let phase = floor(score / 15) % 3
+  let speed = min(235, 156 + score * 1.35)
+  let gapSize = clamp(168 - score * 0.65, 132, 168)
+
+  every frame {
+    let d = clamp(dt, 0, 0.05)
+    gt = gt + d
+
+    if !initDone {
+      by = groundY * 0.46
+      stars = range(18).map(i => {x: hash("sx-${i}") * 1.0, y: hash("sy-${i}") * 0.52, r: 1.0 + hash("sr-${i}") * 1.4, p: hash("sp-${i}") * 6.28})
+      initDone = true
+    }
+
+    if flash > 0 { flash = max(0, flash - d * 3.4) }
+    if shake > 0 { shake = max(0, shake - d * 24) }
+    if wingT > 0 { wingT = max(0, wingT - d * 4.5) }
+
+    puffs = puffs
+      .map(f => merge(f, {x: f.x + f.vx * d, y: f.y + f.vy * d, vy: f.vy + 220 * d, life: f.life - d}))
+      .filter(f => f.life > 0)
+
+    if mode == "ready" {
+      scrollX = (scrollX + 125 * d) % 48
+      by = groundY * 0.45 + sin(gt * 4.4) * 9
+      vy = 0
+    } else if mode == "play" {
+      scrollX = (scrollX + speed * d) % 48
+      vy = min(640, vy + 1480 * d)
+      let nextY = by + vy * d
+      if nextY < birdR + 6 {
+        by = birdR + 6
+        vy = max(vy, 0)
+      } else {
+        by = nextY
+      }
+
+      // Move pipes & check passing for points
+      let moved = pipes
+        .map(p => merge(p, {x: p.x - speed * d}))
+        .filter(p => p.x + pipeW + 14 > 0)
+
+      let newlyScored = count(moved, p => !p.passed && p.x + pipeW / 2 < birdX)
+      if newlyScored > 0 {
+        let nextScore = score + newlyScored
+        score = nextScore
+        if nextScore > best {
+          best = nextScore
+          isNewBest = true
+        }
+        haptic("light")
+      }
+      pipes = moved.map(p => (!p.passed && p.x + pipeW / 2 < birdX) ? merge(p, {passed: true}) : p)
+
+      // Spawn new pipes on the right with fair height transitions
+      let rightmost = len(pipes) > 0 ? max(pipes.map(p => p.x)) : -999
+      if len(pipes) == 0 || rightmost < W - pipeSpacing {
+        let spawnX = len(pipes) == 0 ? W + 90 : max(W + 36, rightmost + pipeSpacing)
+        let minGY = TOP + 74 + gapSize / 2
+        let maxGY = max(minGY + 20, groundY - 74 - gapSize / 2)
+        let lastGY = len(pipes) > 0 ? pipes[len(pipes) - 1].gapY : (minGY + maxGY) / 2
+        let rawGY = minGY + random() * (maxGY - minGY)
+        let gy = clamp(rawGY, max(minGY, lastGY - 185), min(maxGY, lastGY + 185))
+        pipes = pipes + [{x: spawnX, gapY: gy, gapH: gapSize, passed: false}]
+      }
+
+      // Collision detection against ground & pipes
+      let hitGround = by + birdR >= groundY
+      let hitPipe = any(
+        pipes.map(p => {nx: clamp(birdX, p.x - 2, p.x + pipeW + 2), ty: clamp(by, 0, p.gapY - p.gapH / 2), by2: clamp(by, p.gapY + p.gapH / 2, groundY)}),
+        c => (birdX - c.nx) * (birdX - c.nx) + (by - c.ty) * (by - c.ty) < birdR * birdR || (birdX - c.nx) * (birdX - c.nx) + (by - c.by2) * (by - c.by2) < birdR * birdR
+      )
+
+      if hitGround || hitPipe {
+        if hitGround { by = groundY - birdR }
+        mode = "dying"
+        diedAt = gt
+        flash = 1.0
+        shake = 11
+        vy = min(vy, -120)
+        puffs = puffs + range(12).map(i => [i * 0.52 + random() * 0.4, 90 + random() * 190].map(a => {
+          x: birdX, y: by, vx: cos(a[0]) * a[1], vy: sin(a[0]) * a[1] - 70, life: 0.45 + random() * 0.35, r: 3 + random() * 3.5, gold: i % 2 == 0
+        })[0])
+        haptic("strong")
+      }
+    } else if mode == "dying" {
+      vy = min(740, vy + 1650 * d)
+      let nextY = by + vy * d
+      if nextY + birdR >= groundY {
+        by = groundY - birdR
+        vy = 0
+        mode = "over"
+      } else {
+        by = nextY
+      }
+    }
+  }
+
+  let shx = shake > 0 ? sin(gt * 68) * shake : 0
+  let shy = shake > 0 ? cos(gt * 57) * shake * 0.7 : 0
+
+  Box {
+    fill: true
+
+    Canvas {
+      fill: true
+      onPress: {
+        if mode == "ready" {
+          mode = "play"
+          score = 0
+          isNewBest = false
+          pipes = []
+          by = groundY * 0.45
+          vy = -470
+          wingT = 1.0
+          puffs = puffs + range(5).map(i => {x: birdX - 8, y: by + 4, vx: -60 - random() * 60, vy: 20 + random() * 70, life: 0.35, r: 2.5 + random() * 2, gold: false})
+          haptic("light")
+        } else if mode == "play" {
+          vy = -470
+          wingT = 1.0
+          puffs = puffs + range(4).map(i => {x: birdX - 8, y: by + 4, vx: -50 - random() * 55, vy: 25 + random() * 65, life: 0.32, r: 2.5 + random() * 2, gold: false})
+          haptic("light")
+        }
+      }
+
+      // 1. Dynamic Day / Sunset / Night sky backdrop
+      let skyTop = phase == 0 ? "#0284C7" : (phase == 1 ? "#3B0764" : "#060913")
+      let skyBot = phase == 0 ? "#BAE6FD" : (phase == 1 ? "#FB923C" : "#1E293B")
+      rect(0, 0, W, groundY, fill: linear(0, 0, 0, groundY, [skyTop, skyBot]))
+
+      // Night stars (when phase == 2)
+      if phase == 2 {
+        for s in stars {
+          let tw = 0.45 + 0.55 * abs(sin(gt * 2.2 + s.p))
+          circle(s.x * W, s.y * groundY, s.r, fill: alpha("#F8FAFC", tw * 0.85))
+        }
+      }
+
+      // Celestial Sun / Moon orb
+      let orbX = W * 0.76 + shx * 0.2
+      let orbY = TOP + 96 + shy * 0.2
+      let orbCol = phase == 0 ? "#FEF08A" : (phase == 1 ? "#FDBA74" : "#E2E8F0")
+      circle(orbX, orbY, 44, fill: alpha(orbCol, 0.16))
+      circle(orbX, orbY, 26, fill: alpha(orbCol, 0.92))
+
+      // 2. Parallax clouds
+      let cloudCol = phase == 0 ? alpha("#FFFFFF", 0.78) : (phase == 1 ? alpha("#FED7AA", 0.42) : alpha("#94A3B8", 0.22))
+      for c in range(4) {
+        let cx = ((c * 145 - gt * 14 + W + 160) % (W + 160)) - 80
+        let cy = TOP + 125 + (c % 2) * 58
+        circle(cx, cy, 22, fill: cloudCol)
+        circle(cx - 18, cy + 6, 15, fill: cloudCol)
+        circle(cx + 19, cy + 6, 16, fill: cloudCol)
+      }
+
+      // 3. Distant parallax skyline silhouette
+      let cityCol = phase == 0 ? alpha("#0369A1", 0.22) : (phase == 1 ? alpha("#581C87", 0.36) : alpha("#0F172A", 0.65))
+      let cityStep = 56
+      for b in range(ceil(W / cityStep) + 2) {
+        let bx0 = b * cityStep - ((gt * 26) % cityStep)
+        let bh = 38 + ((b * 37) % 54)
+        rect(bx0 + shx * 0.3, groundY - bh + shy * 0.3, cityStep - 6, bh, radius: 3, fill: cityCol)
+        if phase == 2 {
+          rect(bx0 + 10 + shx * 0.3, groundY - bh + 12 + shy * 0.3, 8, 8, fill: alpha("#FDE047", 0.55))
+          rect(bx0 + 26 + shx * 0.3, groundY - bh + 26 + shy * 0.3, 8, 8, fill: alpha("#FDE047", 0.35))
+        }
+      }
+
+      // 4. Emerald 3D Pipes
+      let pLight = "#86EFAC"
+      let pMain = "#22C55E"
+      let pDark = "#15803D"
+      let pEdge = "#0F3F20"
+      for p in pipes {
+        let px = p.x + shx
+        let topH = p.gapY - p.gapH / 2
+        let botY = p.gapY + p.gapH / 2
+        let botH = max(0, groundY - botY)
+
+        if topH > 0 {
+          rect(px, -4, pipeW, topH + 4, fill: linear(px, 0, px + pipeW, 0, [pLight, pMain, pDark]), stroke: pEdge, width: 2.2)
+          rect(px - 4, topH - 24 + shy, pipeW + 8, 24, radius: 4, fill: linear(px - 4, 0, px + pipeW + 4, 0, [pLight, pMain, pDark]), stroke: pEdge, width: 2.2)
+        }
+        if botH > 0 {
+          rect(px, botY + shy, pipeW, botH + 4, fill: linear(px, 0, px + pipeW, 0, [pLight, pMain, pDark]), stroke: pEdge, width: 2.2)
+          rect(px - 4, botY + shy, pipeW + 8, 24, radius: 4, fill: linear(px - 4, 0, px + pipeW + 4, 0, [pLight, pMain, pDark]), stroke: pEdge, width: 2.2)
+        }
+      }
+
+      // 5. Scrolling Turf & Earth Ground
+      rect(0, groundY + shy, W, groundH + 10, fill: linear(0, groundY, 0, H, ["#E6C882", "#B58D4C"]))
+      rect(0, groundY + shy, W, 16, fill: linear(0, groundY, 0, groundY + 16, ["#4ADE80", "#16A34A"]))
+      line(0, groundY + shy, W, groundY + shy, stroke: "#14532D", width: 2.4)
+      for g in range(ceil(W / 24) + 3) {
+        let gx = g * 24 - (scrollX % 24) + shx
+        path([[gx, groundY + 16 + shy], [gx + 12, groundY + 16 + shy], [gx + 4, groundY + 26 + shy], [gx - 8, groundY + 26 + shy]], closed: true, fill: alpha("#14532D", 0.28))
+      }
+
+      // 6. Feather puffs
+      for pf in puffs {
+        let al = clamp(pf.life * 2.5, 0, 1)
+        circle(pf.x + shx, pf.y + shy, pf.r, fill: alpha(pf.gold ? "#FDE047" : "#FFFFFF", al))
+      }
+
+      // 7. Expressive Flappy Bird
+      let tilt = mode == "ready" ? sin(gt * 4.4) * 6 : (mode == "dying" || mode == "over" ? 84 : clamp(vy * 0.13, -26, 78))
+      let wingDeg = mode == "ready" ? sin(gt * 11) * 18 : (wingT > 0 ? -sin(wingT * 12) * 34 : 10)
+      translate(birdX + shx, by + shy) {
+        rotate(tilt, 0, 0) {
+          // Body
+          circle(0, 0, 15.5, fill: linear(-12, -14, 12, 14, ["#FEF08A", "#F59E0B"]), stroke: "#1E293B", width: 2.3)
+          // Belly highlight
+          arc(0, 3, 12.5, 95, 175, fill: "#FEF9C3")
+          // Wing
+          rotate(wingDeg, -5, 1) {
+            rect(-14, -3, 15, 9.5, radius: 5, fill: "#FFFBEB", stroke: "#1E293B", width: 2.0)
+          }
+          // Eye + pupil
+          circle(6.5, -4.5, 6.2, fill: "#FFFFFF", stroke: "#1E293B", width: 2.0)
+          circle(8.4, -4.5, 2.5, fill: "#0F172A")
+          circle(9.2, -5.5, 0.9, fill: "#FFFFFF")
+          // Two-part orange beak
+          path([[11, -1], [22, 1.5], [11, 4.5]], closed: true, fill: "#FB923C", stroke: "#1E293B", width: 1.9)
+          path([[11, 4.5], [19.5, 6.5], [11, 8.8]], closed: true, fill: "#EA580C", stroke: "#1E293B", width: 1.9)
+        }
+      }
+
+      // 8. Live HUD Score (during play / dying)
+      if mode == "play" || mode == "dying" {
+        text("${score}", W / 2 + 2, TOP + 54, size: 52, font: "mono", fontWeight: 900, align: center, color: alpha("#0F172A", 0.50))
+        text("${score}", W / 2, TOP + 52, size: 52, font: "mono", fontWeight: 900, align: center, color: "#FFFFFF")
+      }
+
+      // 9. Ready Title Overlay inside Canvas
+      if mode == "ready" {
+        text("FLAPPY", W / 2 + 2, TOP + 64, size: 38, font: "sans", fontWeight: 900, letterSpacing: 2, align: center, color: alpha("#0F172A", 0.45))
+        text("FLAPPY", W / 2, TOP + 62, size: 38, font: "sans", fontWeight: 900, letterSpacing: 2, align: center, color: "#FFFFFF")
+        text(str.getReady, W / 2, TOP + 100, size: 14, font: "mono", fontWeight: 800, letterSpacing: 2.0, align: center, color: "#FEF08A")
+
+        let pulse = 0.65 + 0.35 * sin(gt * 4.2)
+        text(str.tapFly, W / 2, groundY * 0.66, size: 14, font: "mono", fontWeight: 700, letterSpacing: 1.2, align: center, color: alpha("#FFFFFF", pulse))
+        if best > 0 {
+          text(str.bestShort(best), W / 2, groundY * 0.66 + 26, size: 12, font: "mono", fontWeight: 700, letterSpacing: 1.0, align: center, color: "#FEF08A")
+        }
+      }
+
+      // Collision Flash
+      if flash > 0 {
+        rect(0, 0, W, H, fill: alpha("#FFFFFF", flash * 0.78))
+      }
+    }
+
+    // Top-right close button above notch/cutout
+    Box {
+      fill: width
+      padding: [14, TOP + 6, 14, 0]
+      Row {
+        fill: width
+        justify: end
+        Box {
+          size: 36
+          radius: 11 * corners
+          background: alpha("#0F172A", 0.42)
+          border: 1
+          borderColor: alpha("#FFFFFF", 0.25)
+          align: center
+          onTap: close()
+          Canvas {
+            size: 14
+            line(3, 3, 11, 11, stroke: "#FFFFFF", width: 2.0, cap: round)
+            line(11, 3, 3, 11, stroke: "#FFFFFF", width: 2.0, cap: round)
+          }
+        }
+      }
+    }
+
+    // Game Over Scorecard Overlay
+    if mode == "over" {
+      let medalCol = score >= 40 ? "#67E8F9" : (score >= 25 ? "#FACC15" : (score >= 10 ? "#E2E8F0" : (score >= 5 ? "#D97706" : alpha("#FFFFFF", 0.14))))
+      let hasMedal = score >= 5
+      Box {
+        fill: true
+        background: alpha("#090D16", 0.52)
+        align: center
+        padding: [24, 24]
+        Column {
+          fill: width
+          align: center
+          gap: 16
+
+          Text {
+            text: str.gameOver
+            font: "sans"
+            fontSize: 30
+            fontWeight: 900
+            letterSpacing: 1.2
+            color: "#FFFFFF"
+            align: center
+          }
+
+          // Scorecard Panel
+          Row {
+            fill: width
+            padding: [18, 18]
+            gap: 16
+            align: center
+            background: "#161B26"
+            border: 1.5
+            borderColor: alpha("#FFFFFF", 0.18)
+            radius: 18 * corners
+
+            // Medal Column
+            Column {
+              align: center
+              gap: 8
+              Text {
+                text: str.medalLbl
+                font: "mono"
+                fontSize: 10
+                fontWeight: 700
+                letterSpacing: 1.2
+                color: alpha("#FFFFFF", 0.60)
+                align: center
+              }
+              Canvas {
+                size: 56
+                let cx = 28
+                let cy = 28
+                if hasMedal {
+                  circle(cx, cy, 24, fill: alpha(medalCol, 0.22))
+                  circle(cx, cy, 19, fill: medalCol, stroke: "#0F172A", width: 2.2)
+                  path([[cx, cy - 10], [cx + 3, cy - 3], [cx + 10, cy - 3], [cx + 4.5, cy + 2], [cx + 6.5, cy + 9], [cx, cy + 5], [cx - 6.5, cy + 9], [cx - 4.5, cy + 2], [cx - 10, cy - 3], [cx - 3, cy - 3]], closed: true, fill: alpha("#FFFFFF", 0.85))
+                } else {
+                  circle(cx, cy, 19, stroke: alpha("#FFFFFF", 0.20), width: 2.0)
+                }
+              }
+            }
+
+            // Score & Best Column
+            Column {
+              weight: 1
+              gap: 10
+              align: end
+
+              Column {
+                align: end
+                gap: 2
+                Text {
+                  text: str.scoreLbl
+                  font: "mono"
+                  fontSize: 10
+                  fontWeight: 700
+                  letterSpacing: 1.2
+                  color: alpha("#FFFFFF", 0.60)
+                  align: end
+                }
+                Text {
+                  text: "${score}"
+                  font: "mono"
+                  fontSize: 32
+                  fontWeight: 900
+                  color: "#FFFFFF"
+                  align: end
+                }
+              }
+
+              Column {
+                align: end
+                gap: 3
+                Row {
+                  align: center
+                  gap: 6
+                  if isNewBest {
+                    Box {
+                      background: "#EF4444"
+                      radius: 4
+                      Row {
+                        padding: [5, 2]
+                        Text {
+                          text: str.newBest
+                          font: "mono"
+                          fontSize: 9
+                          fontWeight: 800
+                          color: "#FFFFFF"
+                          maxLines: 1
+                        }
+                      }
+                    }
+                  }
+                  Text {
+                    text: str.bestLbl
+                    font: "mono"
+                    fontSize: 10
+                    fontWeight: 700
+                    letterSpacing: 1.2
+                    color: alpha("#FFFFFF", 0.60)
+                  }
+                }
+                Text {
+                  text: "${best}"
+                  font: "mono"
+                  fontSize: 24
+                  fontWeight: 800
+                  color: "#FDE047"
+                  align: end
+                }
+              }
+            }
+          }
+
+          // Play Again CTA (Text inside Row so width hugs cleanly)
+          Box {
+            background: linear(0, 0, 1, 1, ["#4ADE80", "#22C55E"])
+            radius: 99
+            onTap: {
+              if gt - diedAt >= 0.35 {
+                mode = "ready"
+                score = 0
+                isNewBest = false
+                pipes = []
+                puffs = []
+                by = groundY * 0.45
+                vy = 0
+                haptic("light")
+              }
+            }
+            Row {
+              padding: [28, 14]
+              align: center
+              justify: center
+              gap: 8
+              Canvas {
+                size: 16
+                path([[4, 3], [14, 8], [4, 13]], closed: true, fill: "#052E16")
+              }
+              Text {
+                text: str.playAgain
+                font: "sans"
+                fontSize: 15
+                fontWeight: 800
+                letterSpacing: 0.8
+                color: "#052E16"
+                maxLines: 1
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
