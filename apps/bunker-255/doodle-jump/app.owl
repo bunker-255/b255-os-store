@@ -1,0 +1,749 @@
+app "Doodle Jump" {
+  // Classic 60fps endless vertical jumper on graph-paper Canvas in OWL.
+  meta {
+    owl: 29
+    description: "60fps Doodle Jump arcade: tilt or drag controls, springs, jetpacks, moving & breakable platforms, monsters & high score vault."
+    version: "1.0.0"
+    license: "MIT"
+    category: "games"
+  }
+
+  title: ""
+  statusBar: false
+  edge: true
+  fps: mode == "play" ? 60 : (modes.saver ? 15 : 30)
+
+  source modes = android.modes
+  source m = android.motion
+
+  icon: """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+    <defs>
+      <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#FAF7EF"/>
+        <stop offset="1" stop-color="#EFE9D8"/>
+      </linearGradient>
+      <linearGradient id="dood" x1="0.2" y1="0" x2="0.8" y2="1">
+        <stop offset="0" stop-color="#A3E635"/>
+        <stop offset="1" stop-color="#65A30D"/>
+      </linearGradient>
+      <linearGradient id="plat" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#4ADE80"/>
+        <stop offset="1" stop-color="#16A34A"/>
+      </linearGradient>
+    </defs>
+    <clipPath id="tile"><rect width="256" height="256" rx="56"/></clipPath>
+    <g clip-path="url(#tile)">
+      <rect width="256" height="256" fill="url(#paper)"/>
+      <path d="M0 48H256M0 96H256M0 144H256M0 192H256M48 0V256M96 0V256M144 0V256M192 0V256" stroke="#93C5FD" stroke-opacity="0.45" stroke-width="3"/>
+      <line x1="36" y1="0" x2="36" y2="256" stroke="#F87171" stroke-opacity="0.55" stroke-width="4"/>
+      <rect x="64" y="184" width="128" height="26" rx="13" fill="url(#plat)" stroke="#14532D" stroke-width="7"/>
+      <rect x="78" y="189" width="100" height="6" rx="3" fill="#BBF7D0" fill-opacity="0.65"/>
+      <path d="M98 152 V174 M118 152 V174 M138 152 V174 M158 152 V174" stroke="#365314" stroke-width="8" stroke-linecap="round"/>
+      <path d="M84 128 C84 74 172 74 172 128 V154 H84 Z" fill="url(#dood)" stroke="#1E293B" stroke-width="8" stroke-linejoin="round"/>
+      <rect x="84" y="132" width="88" height="22" fill="#4D7C0F" fill-opacity="0.45"/>
+      <path d="M168 104 H206 Q216 112 206 120 H168 Z" fill="url(#dood)" stroke="#1E293B" stroke-width="7" stroke-linejoin="round"/>
+      <ellipse cx="206" cy="112" rx="6" ry="8" fill="#1E293B"/>
+      <circle cx="122" cy="100" r="9" fill="#1E293B"/>
+      <circle cx="148" cy="100" r="9" fill="#1E293B"/>
+      <circle cx="124" cy="97" r="3" fill="#FFFFFF"/>
+      <circle cx="150" cy="97" r="3" fill="#FFFFFF"/>
+    </g>
+    <rect x="4" y="4" width="248" height="248" rx="52" fill="none" stroke="#1E293B" stroke-opacity="0.14" stroke-width="8"/>
+  </svg>"""
+
+  strings {
+    en {
+      title: "DOODLE JUMP"
+      subtitle: "GRAPH PAPER EDITION"
+      tiltHint: "Tilt phone or drag finger to steer"
+      touchHint: "Drag finger left / right to steer"
+      tapStart: "TAP TO JUMP"
+      gameOver: "GAME OVER"
+      scoreLbl: "HEIGHT"
+      bestLbl: "BEST"
+      newBest: "NEW!"
+      playAgain: "JUMP AGAIN"
+      bestShort: n => "BEST ${n}"
+    }
+    ru {
+      title: "DOODLE JUMP"
+      subtitle: "ТЕТРАДНЫЙ ВЫПУСК"
+      tiltHint: "Наклоняйте телефон или ведите пальцем"
+      touchHint: "Ведите пальцем влево и вправо"
+      tapStart: "НАЖМИТЕ ДЛЯ СТАРТА"
+      gameOver: "ИГРА ОКОНЧЕНА"
+      scoreLbl: "ВЫСОТА"
+      bestLbl: "РЕКОРД"
+      newBest: "НОВЫЙ!"
+      playAgain: "ИГРАТЬ СНОВА"
+      bestShort: n => "РЕКОРД ${n}"
+    }
+    de {
+      title: "DOODLE JUMP"
+      subtitle: "KAROPAPIER-EDITION"
+      tiltHint: "Neigen oder mit dem Finger steuern"
+      touchHint: "Nach links / rechts ziehen zum Steuern"
+      tapStart: "TIPPEN ZUM START"
+      gameOver: "SPIEL VORBEI"
+      scoreLbl: "HÖHE"
+      bestLbl: "REKORD"
+      newBest: "NEU!"
+      playAgain: "NOCHMAL"
+      bestShort: n => "REKORD ${n}"
+    }
+    es {
+      title: "DOODLE JUMP"
+      subtitle: "EDICIÓN CUADERNO"
+      tiltHint: "Inclina el teléfono o desliza el dedo"
+      touchHint: "Desliza izquierda / derecha para mover"
+      tapStart: "TOCA PARA SALTAR"
+      gameOver: "FIN DEL JUEGO"
+      scoreLbl: "ALTURA"
+      bestLbl: "RÉCORD"
+      newBest: "¡NUEVO!"
+      playAgain: "OTRA VEZ"
+      bestShort: n => "RÉCORD ${n}"
+    }
+    pt {
+      title: "DOODLE JUMP"
+      subtitle: "EDIÇÃO CADERNO"
+      tiltHint: "Incline o celular ou arraste o dedo"
+      touchHint: "Arraste para a esquerda / direita"
+      tapStart: "TOQUE PARA PULAR"
+      gameOver: "FIM DE JOGO"
+      scoreLbl: "ALTURA"
+      bestLbl: "RECORDE"
+      newBest: "NOVO!"
+      playAgain: "JOGAR DE NOVO"
+      bestShort: n => "RECORDE ${n}"
+    }
+    id {
+      title: "DOODLE JUMP"
+      subtitle: "EDISI BUKU KOTAK"
+      tiltHint: "Miringkan HP atau geser jari"
+      touchHint: "Geser kiri / kanan untuk mengarahkan"
+      tapStart: "KETUK UNTUK LOMPAT"
+      gameOver: "PERMAINAN SELESAI"
+      scoreLbl: "TINGGI"
+      bestLbl: "TERBAIK"
+      newBest: "BARU!"
+      playAgain: "MAIN LAGI"
+      bestShort: n => "TERBAIK ${n}"
+    }
+    tr {
+      title: "DOODLE JUMP"
+      subtitle: "KARELİ DEFTER"
+      tiltHint: "Telefonu eğ veya parmağını sürükle"
+      touchHint: "Yönlendirmek için sağa / sola sürükle"
+      tapStart: "ZIPLAMAK İÇİN DOKUN"
+      gameOver: "OYUN BİTTİ"
+      scoreLbl: "YÜKSEKLİK"
+      bestLbl: "REKOR"
+      newBest: "YENİ!"
+      playAgain: "TEKRAR OYNA"
+      bestShort: n => "REKOR ${n}"
+    }
+    zh {
+      title: "DOODLE JUMP"
+      subtitle: "方格本特别版"
+      tiltHint: "倾斜手机或手指拖动来转向"
+      touchHint: "左右滑动手指控制方向"
+      tapStart: "点击开始跳跃"
+      gameOver: "游戏结束"
+      scoreLbl: "高度"
+      bestLbl: "最高分"
+      newBest: "新纪录!"
+      playAgain: "再来一局"
+      bestShort: n => "最高 ${n}"
+    }
+  }
+
+  let W = screenWidth ?? 400
+  let H = screenHeight ?? 800
+  let TOP = max(screenTop ?? 0, 14)
+  let BOT = screenInset ?? 0
+  let tilted = m.available == true
+  let platW = 66
+  let platH = 14
+
+  state mode = "ready"
+  state best = 0 persist
+  state score = 0
+  state bonusPts = 0
+  state camHeight = 0
+  state isNewBest = false
+  state gt = 0
+  state px = 200
+  state py = 540
+  state vx = 0
+  state vy = 0
+  state facing = 1
+  state restX = 0
+  state touchOn = false
+  state touchX = 200
+  state spin = 0
+  state jetT = 0
+  state hurt = false
+  state bounceSquash = 0
+  state shake = 0
+  state diedAt = 0
+  state plats = []
+  state foes = []
+  state sparks = []
+  state topSafeY = 500
+  state nextId = 1
+  state initDone = false
+
+  every frame {
+    let d = clamp(dt, 0, 0.05)
+    gt = gt + d
+
+    if !initDone {
+      px = W / 2
+      py = H * 0.72
+      vy = -560
+      plats = range(11).map(i => {
+        id: i + 1,
+        x: i == 0 ? W / 2 - platW / 2 : 16 + hash("ix-${i}") * max(20, W - platW - 32),
+        y: H * 0.80 - i * 74,
+        w: platW,
+        kind: "solid",
+        vx: 0,
+        spring: i == 4 || i == 9,
+        jet: false,
+        used: false,
+        broken: false,
+        fallVy: 0
+      })
+      topSafeY = H * 0.80 - 10 * 74
+      nextId = 12
+      initDone = true
+    }
+
+    if bounceSquash > 0 { bounceSquash = max(0, bounceSquash - d * 5.5) }
+    if shake > 0 { shake = max(0, shake - d * 24) }
+    if spin > 0 {
+      spin = max(0, spin - d * 680)
+    }
+
+    sparks = sparks
+      .map(s => merge(s, {x: s.x + s.vx * d, y: s.y + s.vy * d, vy: s.vy + 340 * d, life: s.life - d}))
+      .filter(s => s.life > 0)
+
+    if mode == "ready" {
+      // Idle looping bounce on the starter platform
+      vy = vy + 1480 * d
+      let ny = py + vy * d
+      if vy > 0 && ny >= H * 0.78 - 22 {
+        py = H * 0.78 - 22
+        vy = -560
+        bounceSquash = 1.0
+      } else {
+        py = ny
+      }
+      px = W / 2 + sin(gt * 2.1) * 10
+    } else if mode == "play" {
+      // Steering: drag finger overrides tilt while pressed; tilt takes over seamlessly
+      let targetVx = touchOn
+        ? clamp((touchX - px) * 9.5, -520, 520)
+        : (tilted ? clamp((m.x - restX) * 3.2, -1, 1) * 560 : 0)
+      let steer = 1 - pow(0.002, d)
+      vx = touchOn ? lerp(vx, targetVx, steer) : (tilted ? lerp(vx, targetVx, steer) : vx * pow(0.05, d))
+      if abs(vx) > 20 { facing = vx >= 0 ? 1 : -1 }
+
+      let nx = px + vx * d
+      px = nx < -16 ? W + 16 : (nx > W + 16 ? -16 : nx)
+
+      // Jetpack flight vs gravity
+      if jetT > 0 {
+        jetT = max(0, jetT - d)
+        vy = -960
+        sparks = sparks + range(2).map(i => {
+          x: px - facing * 12 + (random() - 0.5) * 6,
+          y: py + 12,
+          vx: (random() - 0.5) * 70,
+          vy: 140 + random() * 140,
+          life: 0.25 + random() * 0.15,
+          r: 3 + random() * 3,
+          c: i == 0 ? "#F97316" : "#FDE047"
+        })
+      } else {
+        vy = min(820, vy + 1480 * d)
+      }
+
+      let prevY = py
+      let ny = py + vy * d
+      py = ny
+
+      // Update moving platforms & falling broken planks
+      plats = plats.map(p =>
+        p.broken
+          ? merge(p, {y: p.y + p.fallVy * d, fallVy: p.fallVy + 980 * d})
+          : (p.kind == "move"
+              ? merge(p, {
+                  x: clamp(p.x + p.vx * d, 12, W - 12 - p.w),
+                  vx: (p.x + p.vx * d < 12 || p.x + p.vx * d + p.w > W - 12) ? -p.vx : p.vx
+                })
+              : p)
+      )
+
+      // Move monsters horizontally
+      foes = foes.map(f =>
+        merge(f, {
+          x: clamp(f.x + f.vx * d, 26, W - 26),
+          vx: (f.x + f.vx * d < 26 || f.x + f.vx * d > W - 26) ? -f.vx : f.vx
+        })
+      )
+
+      // Platform landing detection (only when falling and not hurt)
+      let footPrev = prevY + 22
+      let footNow = ny + 22
+      let hitP = (!hurt && vy > 0)
+        ? plats.find(p => !p.broken && !p.used && footPrev <= p.y + 10 && footNow >= p.y - 2 && abs(px - (p.x + p.w / 2)) <= p.w / 2 + 12)
+        : null
+
+      if hitP != null {
+        if hitP.kind == "break" {
+          plats = plats.map(p => p.id == hitP.id ? merge(p, {broken: true, fallVy: 120}) : p)
+          sparks = sparks + range(6).map(i => {x: px + (random() - 0.5) * 32, y: hitP.y, vx: (random() - 0.5) * 140, vy: -40 - random() * 90, life: 0.35, r: 3, c: "#B45309"})
+          haptic("light")
+        } else {
+          py = hitP.y - 22
+          bounceSquash = 1.0
+          if hitP.jet == true {
+            jetT = 1.65
+            vy = -960
+            plats = plats.map(p => p.id == hitP.id ? merge(p, {jet: false}) : p)
+            haptic("strong")
+          } else if hitP.spring == true {
+            vy = -1080
+            spin = 360
+            sparks = sparks + range(8).map(i => {x: px, y: hitP.y, vx: (random() - 0.5) * 180, vy: -80 - random() * 140, life: 0.4, r: 3.2, c: "#FACC15"})
+            haptic()
+          } else {
+            vy = -660
+            haptic("light")
+          }
+          if hitP.kind == "vanish" {
+            plats = plats.map(p => p.id == hitP.id ? merge(p, {used: true}) : p)
+            sparks = sparks + range(7).map(i => {x: px + (random() - 0.5) * 36, y: hitP.y, vx: (random() - 0.5) * 120, vy: -20 - random() * 70, life: 0.3, r: 2.8, c: "#CBD5E1"})
+          }
+        }
+      }
+
+      // Monster collision (stomp from above OR hurt from side/below)
+      if !hurt {
+        let hitFoe = foes.find(f => abs(px - f.x) < 28 && abs(py - f.y) < 26)
+        if hitFoe != null {
+          if jetT > 0 || (vy > 0 && prevY <= hitFoe.y - 4) {
+            foes = foes.filter(f => f.id != hitFoe.id)
+            if jetT <= 0 { vy = -780 }
+            spin = 360
+            bonusPts = bonusPts + 50
+            sparks = sparks + range(12).map(i => [i * 0.52, 90 + random() * 180].map(a => {
+              x: hitFoe.x, y: hitFoe.y, vx: cos(a[0]) * a[1], vy: sin(a[0]) * a[1], life: 0.45, r: 3.8, c: i % 2 == 0 ? "#A855F7" : "#FDE047"
+            })[0])
+            haptic()
+          } else {
+            hurt = true
+            vy = -240
+            shake = 12
+            sparks = sparks + range(10).map(i => [i * 0.62, 80 + random() * 160].map(a => {
+              x: px, y: py, vx: cos(a[0]) * a[1], vy: sin(a[0]) * a[1], life: 0.45, r: 3.5, c: "#EF4444"
+            })[0])
+            haptic("strong")
+          }
+        }
+      }
+
+      // Camera upward scroll when doodler rises past upper threshold
+      let camLine = H * 0.44
+      let shift = py < camLine ? (camLine - py) : 0
+      if shift > 0 {
+        py = camLine
+        camHeight = camHeight + shift
+        plats = plats.map(p => merge(p, {y: p.y + shift})).filter(p => p.y < H + 48 && !p.used)
+        foes = foes.map(f => merge(f, {y: f.y + shift})).filter(f => f.y < H + 60)
+        sparks = sparks.map(s => merge(s, {y: s.y + shift}))
+        topSafeY = topSafeY + shift
+      } else {
+        plats = plats.filter(p => p.y < H + 48 && !p.used)
+        foes = foes.filter(f => f.y < H + 60)
+      }
+
+      let curScore = floor(camHeight * 0.25) + bonusPts
+      if curScore > score {
+        score = curScore
+        if curScore > best {
+          best = curScore
+          isNewBest = true
+        }
+      }
+
+      // Spawn new reachable platform above topSafeY
+      let diff = clamp(score / 1800, 0, 1)
+      let stepMin = lerp(52, 76, diff)
+      let stepMax = lerp(88, 118, diff)
+      if topSafeY > -80 {
+        let gap = stepMin + random() * (stepMax - stepMin)
+        let nyP = topSafeY - gap
+        let roll = random()
+        let kind = roll < lerp(0.08, 0.34, diff) ? "move" : (score > 900 && roll > 0.86 ? "vanish" : "solid")
+        let pvx = kind == "move" ? (random() < 0.5 ? -1 : 1) * (75 + random() * 65 + diff * 50) : 0
+        let hasSpring = kind == "solid" && random() < 0.12
+        let hasJet = kind == "solid" && !hasSpring && score > 250 && random() < 0.032
+        let nxP = 14 + random() * max(20, W - platW - 28)
+        let decoyBreak = (score > 80 && random() < lerp(0.14, 0.28, diff))
+          ? [{id: nextId + 1, x: 14 + random() * max(20, W - platW - 28), y: nyP + (random() - 0.5) * 34, w: platW, kind: "break", vx: 0, spring: false, jet: false, used: false, broken: false, fallVy: 0}]
+          : []
+        plats = plats + [{id: nextId, x: nxP, y: nyP, w: platW, kind: kind, vx: pvx, spring: hasSpring, jet: hasJet, used: false, broken: false, fallVy: 0}] + decoyBreak
+        if score > 280 && len(foes) < 2 && random() < 0.075 {
+          let fx = clamp(nxP + platW / 2 + (random() < 0.5 ? -80 : 80), 34, W - 34)
+          foes = foes + [{id: nextId + 2, x: fx, y: nyP - 42, vx: (random() < 0.5 ? -1 : 1) * (45 + diff * 55), phase: random() * 6.28}]
+        }
+        nextId = nextId + 3
+        topSafeY = nyP
+      }
+
+      // Fall off bottom -> Game Over
+      if py > H + 42 {
+        mode = "over"
+        diedAt = gt
+        haptic("strong")
+      }
+    }
+  }
+
+  let shx = shake > 0 ? sin(gt * 72) * shake : 0
+  let shy = shake > 0 ? cos(gt * 61) * shake * 0.7 : 0
+
+  Box {
+    fill: true
+
+    Canvas {
+      fill: true
+      onPress: {
+        touchOn = true
+        touchX = x
+        if mode == "ready" {
+          restX = m.x ?? 0
+          mode = "play"
+          score = 0
+          bonusPts = 0
+          camHeight = 0
+          isNewBest = false
+          hurt = false
+          jetT = 0
+          spin = 0
+          px = W / 2
+          py = H * 0.72
+          vx = 0
+          vy = -660
+          bounceSquash = 1.0
+          haptic("light")
+        }
+      }
+      onDrag: {
+        touchOn = true
+        touchX = x
+      }
+      onRelease: touchOn = false
+      onDragEnd: touchOn = false
+
+      // 1. Cream Graph-Paper Background + Red Notebook Margin
+      rect(0, 0, W, H, fill: linear(0, 0, 0, H, ["#FAF7EF", "#F0EAD9"]))
+      let gridStep = 24
+      let gOff = camHeight % gridStep
+      for gx in range(ceil(W / gridStep) + 1) {
+        line(gx * gridStep + shx * 0.15, 0, gx * gridStep + shx * 0.15, H, stroke: alpha("#60A5FA", 0.24), width: 1)
+      }
+      for gy in range(ceil(H / gridStep) + 2) {
+        let yy = gy * gridStep + gOff + shy * 0.15
+        line(0, yy, W, yy, stroke: alpha("#60A5FA", 0.24), width: 1)
+      }
+      line(34 + shx * 0.15, 0, 34 + shx * 0.15, H, stroke: alpha("#EF4444", 0.38), width: 1.5)
+
+      // 2. Platforms (solid green, moving blue, breakable brown, vanish cloud)
+      for p in plats {
+        let px0 = p.x + shx
+        let py0 = p.y + shy
+        let pCol1 = p.kind == "move" ? "#38BDF8" : (p.kind == "break" ? "#D97706" : (p.kind == "vanish" ? "#FFFFFF" : "#4ADE80"))
+        let pCol2 = p.kind == "move" ? "#0284C7" : (p.kind == "break" ? "#92400E" : (p.kind == "vanish" ? "#CBD5E1" : "#16A34A"))
+        let pStroke = p.kind == "move" ? "#075985" : (p.kind == "break" ? "#451A03" : (p.kind == "vanish" ? "#64748B" : "#14532D"))
+
+        if p.broken {
+          rotate(18, px0 + p.w * 0.25, py0 + platH / 2) {
+            rect(px0, py0, p.w * 0.46, platH, radius: 5, fill: pCol2, stroke: pStroke, width: 1.8)
+          }
+          rotate(-20, px0 + p.w * 0.75, py0 + platH / 2) {
+            rect(px0 + p.w * 0.54, py0, p.w * 0.46, platH, radius: 5, fill: pCol2, stroke: pStroke, width: 1.8)
+          }
+        } else {
+          rect(px0 + 1, py0 + 2.5, p.w, platH, radius: 7, fill: alpha("#0F172A", 0.14))
+          rect(px0, py0, p.w, platH, radius: 7, fill: linear(px0, py0, px0, py0 + platH, [pCol1, pCol2]), stroke: pStroke, width: 1.8)
+          rect(px0 + 6, py0 + 2.5, p.w - 12, 3.2, radius: 2, fill: alpha("#FFFFFF", 0.48))
+          if p.kind == "break" {
+            path([[px0 + p.w * 0.45, py0 + 1], [px0 + p.w * 0.52, py0 + 7], [px0 + p.w * 0.44, py0 + platH - 1]], stroke: pStroke, width: 1.8, cap: round)
+          }
+          if p.spring {
+            let sx0 = px0 + p.w / 2 - 9
+            rect(sx0, py0 - 9, 18, 9, radius: 2, fill: "#CBD5E1", stroke: "#334155", width: 1.5)
+            line(sx0 + 2, py0 - 6, sx0 + 16, py0 - 4, stroke: "#475569", width: 1.5)
+            rect(sx0 - 1, py0 - 11, 20, 4, radius: 2, fill: "#F59E0B", stroke: "#78350F", width: 1.3)
+          }
+          if p.jet {
+            let jx0 = px0 + p.w / 2 - 7
+            rect(jx0, py0 - 18, 14, 18, radius: 4, fill: "#EF4444", stroke: "#7F1D1D", width: 1.6)
+            rect(jx0 + 3, py0 - 14, 8, 6, radius: 2, fill: "#FDE047")
+          }
+        }
+      }
+
+      // 3. Flying Monsters
+      for f in foes {
+        let bob = sin(gt * 6 + f.phase) * 4
+        let fx = f.x + shx
+        let fy = f.y + bob + shy
+        // Little alien saucer body
+        circle(fx, fy, 17, fill: linear(fx - 15, fy - 15, fx + 15, fy + 15, ["#C084FC", "#7E22CE"]), stroke: "#3B0764", width: 2.0)
+        // Horns / wings
+        path([[fx - 14, fy - 8], [fx - 22, fy - 16], [fx - 9, fy - 14]], closed: true, fill: "#A855F7", stroke: "#3B0764", width: 1.6)
+        path([[fx + 14, fy - 8], [fx + 22, fy - 16], [fx + 9, fy - 14]], closed: true, fill: "#A855F7", stroke: "#3B0764", width: 1.6)
+        // Three eyes
+        circle(fx - 7, fy - 2, 3.6, fill: "#FFFFFF", stroke: "#3B0764", width: 1.2)
+        circle(fx, fy - 5, 4.0, fill: "#FFFFFF", stroke: "#3B0764", width: 1.2)
+        circle(fx + 7, fy - 2, 3.6, fill: "#FFFFFF", stroke: "#3B0764", width: 1.2)
+        circle(fx - 7, fy - 2, 1.5, fill: "#0F172A")
+        circle(fx, fy - 5, 1.6, fill: "#0F172A")
+        circle(fx + 7, fy - 2, 1.5, fill: "#0F172A")
+        arc(fx, fy + 5, 7, 15, 150, stroke: "#3B0764", width: 2.0, cap: round)
+      }
+
+      // 4. Particles & Jetpack Exhaust
+      for s in sparks {
+        circle(s.x + shx, s.y + shy, s.r, fill: alpha(s.c, clamp(s.life * 2.5, 0, 1)))
+      }
+
+      // 5. Doodler Character
+      let sqY = 1 - bounceSquash * 0.14
+      let sqX = 1 + bounceSquash * 0.14
+      translate(px + shx, py + shy) {
+        rotate(spin * facing, 0, 0) {
+          scale(sqX * facing, sqY, 0, 0) {
+            // Jetpack worn on back while boosting
+            if jetT > 0 {
+              rect(-21, -8, 10, 20, radius: 4, fill: "#EF4444", stroke: "#7F1D1D", width: 1.8)
+              rect(-18, -4, 4, 8, fill: "#FDE047")
+            }
+            // Four legs
+            line(-10, 12, -11, 21, stroke: "#1E293B", width: 2.4, cap: round)
+            line(-3, 12, -4, 21, stroke: "#1E293B", width: 2.4, cap: round)
+            line(4, 12, 3, 21, stroke: "#1E293B", width: 2.4, cap: round)
+            line(11, 12, 10, 21, stroke: "#1E293B", width: 2.4, cap: round)
+            // Body dome + skirt stripe
+            circle(0, -1, 15, fill: linear(-12, -14, 12, 14, ["#BEF264", "#65A30D"]), stroke: "#1E293B", width: 2.1)
+            rect(-14, 4, 28, 9, radius: 3, fill: "#4D7C0F", stroke: "#1E293B", width: 1.9)
+            // Snout
+            rect(8, -6, 15, 8, radius: 4, fill: "#A3E635", stroke: "#1E293B", width: 1.9)
+            circle(22, -2, 3.2, fill: "#1E293B")
+            // Eyes
+            circle(4, -7, 2.6, fill: "#0F172A")
+            circle(11, -7, 2.6, fill: "#0F172A")
+            circle(4.7, -7.8, 0.9, fill: "#FFFFFF")
+            circle(11.7, -7.8, 0.9, fill: "#FFFFFF")
+            // Hurt stars
+            if hurt {
+              circle(-10, -20, 3, fill: "#EF4444")
+              circle(10, -22, 3, fill: "#FACC15")
+            }
+          }
+        }
+      }
+
+      // 6. Top HUD Score Bar
+      rect(0, 0, W, TOP + 44, fill: linear(0, 0, 0, TOP + 44, [alpha("#FAF7EF", 0.92), alpha("#FAF7EF", 0.0)]))
+      if mode == "play" {
+        text(fmtNum(score), 18, TOP + 22, size: 28, font: "mono", fontWeight: 900, align: start, color: "#1E293B")
+      }
+
+      // 7. Ready Title Overlay inside Canvas
+      if mode == "ready" {
+        text(str.title, W / 2, TOP + 74, size: 32, font: "sans", fontWeight: 900, letterSpacing: 1.5, align: center, color: "#15803D")
+        text(str.subtitle, W / 2, TOP + 104, size: 11, font: "mono", fontWeight: 700, letterSpacing: 1.8, align: center, color: "#64748B")
+
+        let pulse = 0.6 + 0.4 * sin(gt * 4.4)
+        text(str.tapStart, W / 2, H * 0.44, size: 15, font: "mono", fontWeight: 800, letterSpacing: 1.2, align: center, color: alpha("#0F172A", pulse))
+        text(tilted ? str.tiltHint : str.touchHint, W / 2, H * 0.44 + 26, size: 12, font: "sans", fontWeight: 600, align: center, color: "#475569")
+        if best > 0 {
+          text(str.bestShort(fmtNum(best)), W / 2, H * 0.44 + 54, size: 12, font: "mono", fontWeight: 800, color: "#D97706", align: center)
+        }
+      }
+    }
+
+    // Top-right close button
+    Box {
+      fill: width
+      padding: [14, TOP + 6, 14, 0]
+      Row {
+        fill: width
+        justify: end
+        Box {
+          size: 36
+          radius: 11 * corners
+          background: alpha("#0F172A", 0.12)
+          border: 1
+          borderColor: alpha("#0F172A", 0.22)
+          align: center
+          onTap: close()
+          Canvas {
+            size: 14
+            line(3, 3, 11, 11, stroke: "#1E293B", width: 2.0, cap: round)
+            line(11, 3, 3, 11, stroke: "#1E293B", width: 2.0, cap: round)
+          }
+        }
+      }
+    }
+
+    // Game Over Notebook Card
+    if mode == "over" {
+      Box {
+        fill: true
+        background: alpha("#0F172A", 0.42)
+        align: center
+        padding: [24, 24]
+        Column {
+          fill: width
+          align: center
+          gap: 16
+
+          Text {
+            text: str.gameOver
+            font: "sans"
+            fontSize: 30
+            fontWeight: 900
+            letterSpacing: 1.0
+            color: "#FFFFFF"
+            align: center
+          }
+
+          Column {
+            fill: width
+            padding: [20, 18]
+            gap: 12
+            background: "#FAF7EF"
+            border: 2
+            borderColor: "#1E293B"
+            radius: 18 * corners
+
+            Row {
+              fill: width
+              align: center
+              Text {
+                text: str.scoreLbl
+                font: "mono"
+                fontSize: 12
+                fontWeight: 700
+                letterSpacing: 1.0
+                color: "#64748B"
+                weight: 1
+              }
+              Text {
+                text: fmtNum(score)
+                font: "mono"
+                fontSize: 28
+                fontWeight: 900
+                color: "#15803D"
+                maxLines: 1
+              }
+            }
+
+            Box { fill: width; height: 1; background: alpha("#60A5FA", 0.35) }
+
+            Row {
+              fill: width
+              align: center
+              gap: 8
+              Text {
+                text: str.bestLbl
+                font: "mono"
+                fontSize: 12
+                fontWeight: 700
+                letterSpacing: 1.0
+                color: "#64748B"
+                weight: 1
+              }
+              if isNewBest {
+                Box {
+                  background: "#EF4444"
+                  radius: 5
+                  Row {
+                    padding: [6, 3]
+                    Text {
+                      text: str.newBest
+                      font: "mono"
+                      fontSize: 10
+                      fontWeight: 800
+                      color: "#FFFFFF"
+                      maxLines: 1
+                    }
+                  }
+                }
+              }
+              Text {
+                text: fmtNum(best)
+                font: "mono"
+                fontSize: 24
+                fontWeight: 800
+                color: "#D97706"
+                maxLines: 1
+              }
+            }
+          }
+
+          Box {
+            background: linear(0, 0, 1, 1, ["#4ADE80", "#16A34A"])
+            border: 2
+            borderColor: "#14532D"
+            radius: 99
+            onTap: {
+              if gt - diedAt >= 0.35 {
+                restX = m.x ?? 0
+                mode = "ready"
+                score = 0
+                bonusPts = 0
+                camHeight = 0
+                isNewBest = false
+                hurt = false
+                jetT = 0
+                spin = 0
+                sparks = []
+                foes = []
+                initDone = false
+                haptic("light")
+              }
+            }
+            Row {
+              padding: [28, 14]
+              align: center
+              justify: center
+              gap: 8
+              Canvas {
+                size: 16
+                path([[4, 3], [14, 8], [4, 13]], closed: true, fill: "#052E16")
+              }
+              Text {
+                text: str.playAgain
+                font: "sans"
+                fontSize: 15
+                fontWeight: 800
+                letterSpacing: 0.8
+                color: "#052E16"
+                maxLines: 1
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
